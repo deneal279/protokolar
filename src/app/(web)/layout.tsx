@@ -14,11 +14,12 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
             <Link href="/#obory" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline md:block">Obory</Link>
             <Link href="/#jak-to-funguje" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline md:block">Jak to funguje</Link>
             <Link href="/cenik" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline sm:block">Ceník</Link>
-            <Link href="/prihlaseni" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+            <Link href="/prihlaseni" className={buttonVariants({ variant: "ghost", size: "sm", className: "px-2 sm:px-4" })}>
               Přihlásit
             </Link>
-            <Link href="/registrace" className={buttonVariants({ size: "sm" })}>
-              Vyzkoušet zdarma
+            <Link href="/registrace" className={buttonVariants({ size: "sm", className: "px-3 sm:px-4" })}>
+              <span className="sm:hidden">Zdarma</span>
+              <span className="hidden sm:inline">Vyzkoušet zdarma</span>
             </Link>
           </nav>
         </div>
