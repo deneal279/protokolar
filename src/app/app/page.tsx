@@ -8,6 +8,7 @@ import { PLAN_LABEL } from "@/config/pricing";
 import { TRIAL } from "@/config/pricing";
 import { formatDate } from "@/lib/utils";
 import { APP } from "@/config/app";
+import { InstallCard } from "@/components/pwa/install-card";
 import { ProtocolList, PROTOCOL_ROW_SELECT, type ProtocolRow } from "@/components/protocol/protocol-list";
 
 export const metadata: Metadata = { title: "Přehled" };
@@ -42,6 +43,8 @@ export default async function PrehledPage() {
         </h1>
         <p className="mt-1 text-muted-foreground">{org.name}</p>
       </div>
+
+      <InstallCard />
 
       {access.canCreate ? (
         <Link href="/app/novy" className={buttonVariants({ size: "lg", className: "h-16 w-full text-lg sm:w-auto" })}>
