@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
-import { APP } from "@/config/app";
+import { APP, siteUrl } from "@/config/app";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
+  openGraph: { type: "website", locale: "cs_CZ", siteName: APP.name },
   title: { default: `${APP.name} – ${APP.tagline}`, template: `%s | ${APP.name}` },
   description:
     "Nafoťte, napište pár slov, AI připraví protokol. Vy zkontrolujete, podepíšete a pošlete. Bez papírování večer.",

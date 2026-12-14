@@ -2,14 +2,18 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { APP } from "@/config/app";
+import { templateList } from "@/templates/registry";
 
 export default function WebLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
           <Logo />
-          <nav className="flex items-center gap-2">
+          <nav className="flex items-center gap-1 sm:gap-2" aria-label="Hlavní menu">
+            <Link href="/#obory" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline md:block">Obory</Link>
+            <Link href="/#jak-to-funguje" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline md:block">Jak to funguje</Link>
+            <Link href="/cenik" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline sm:block">Ceník</Link>
             <Link href="/prihlaseni" className={buttonVariants({ variant: "ghost", size: "sm" })}>
               Přihlásit
             </Link>
@@ -19,15 +23,39 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
           </nav>
         </div>
       </header>
-      <div className="flex-1">{children}</div>
-      <footer className="border-t bg-primary-900 py-10 text-sm text-primary-100">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4">
-          <p>© {new Date().getFullYear()} {APP.name}</p>
-          <nav className="flex flex-wrap gap-4">
-            <Link href="/obchodni-podminky" className="hover:underline">Obchodní podmínky</Link>
-            <Link href="/ochrana-osobnich-udaju" className="hover:underline">Ochrana osobních údajů</Link>
+      <main className="flex-1">{children}</main>
+      <footer className="bg-primary-900 py-12 text-sm text-primary-100">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <Logo light />
+            <p className="mt-3 text-primary-200">{APP.tagline}</p>
+          </div>
+          <nav aria-label="Obory">
+            <p className="mb-3 font-bold text-white">Obory</p>
+            <ul className="space-y-2">
+              {templateList().map((t) => (
+                <li key={t.slug}><Link href={`/obory/${t.slug}`} className="hover:underline">{t.name}</Link></li>
+              ))}
+            </ul>
+          </nav>
+          <nav aria-label="Služba">
+            <p className="mb-3 font-bold text-white">Služba</p>
+            <ul className="space-y-2">
+              <li><Link href="/cenik" className="hover:underline">Ceník</Link></li>
+              <li><Link href="/registrace" className="hover:underline">Registrace</Link></li>
+              <li><Link href="/prihlaseni" className="hover:underline">Přihlášení</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label="Informace">
+            <p className="mb-3 font-bold text-white">Informace</p>
+            <ul className="space-y-2">
+              <li><Link href="/obchodni-podminky" className="hover:underline">Obchodní podmínky</Link></li>
+              <li><Link href="/ochrana-osobnich-udaju" className="hover:underline">Ochrana osobních údajů</Link></li>
+              <li><a href={`mailto:${APP.contactEmail}`} className="hover:underline">{APP.contactEmail}</a></li>
+            </ul>
           </nav>
         </div>
+        <p className="mx-auto mt-10 max-w-6xl px-4 text-primary-200">© {new Date().getFullYear()} {APP.name} · Nejsme plátci DPH.</p>
       </footer>
     </>
   );

@@ -6,7 +6,7 @@
 - [x] **Fáze 2 – Jádro protokolu + Hasicí přístroje** (+ instalace na plochu telefonu – PWA)
 - [x] **Fáze 3 – Další šablony** (kominík, kotle, předávací protokol, přejímka)
 - [x] **Fáze 4 – Platby a tarify** (Stripe, limity, režim jen čtení)
-- [ ] **Fáze 5 – Veřejný web** (landing, obory, ceník, právní stránky, SEO)
+- [x] **Fáze 5 – Veřejný web** (landing, obory, ceník, právní stránky, SEO)
 - [ ] **Fáze 6 – Připomínky a plánovač**
 - [ ] **Fáze 7 – Doladění** (onboarding s demo daty, PWA, export, bezpečnost)
 
@@ -33,3 +33,9 @@
 - Tisk QR štítků na přístroje a jejich skenování
 - Požárně bezpečnostní zařízení (hydranty, nouzové osvětlení, požární dveře)
 - Vícejazyčnost
+
+## Před spuštěním webu (fáze 5)
+
+- Doplnit údaje provozovatele v `src/config/legal.ts` a kontaktní e-mail v `src/config/app.ts`.
+- Obchodní podmínky a ochranu osobních údajů nechat zkontrolovat právníkem (místa [OVĚŘIT]).
+- Ověřit odborná tvrzení v textech oborů `src/templates/<slug>/web.ts`.
