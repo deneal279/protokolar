@@ -5,7 +5,7 @@ import { getAppContext } from "@/lib/session";
 import { Card, CardTitle, EmptyState } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { PLAN_LABEL } from "@/config/pricing";
-import { TRIAL } from "@/config/pricing";
+import { PLANS, TRIAL } from "@/config/pricing";
 import { formatDate } from "@/lib/utils";
 import { APP } from "@/config/app";
 import { InstallCard } from "@/components/pwa/install-card";
@@ -45,6 +45,12 @@ export default async function PrehledPage() {
       </div>
 
       <InstallCard />
+
+      {(org.plan === "profi" || org.plan === "team") && (monthCount ?? 0) > (PLANS[org.plan].fairUse ?? Infinity) && (
+        <Card className="border-warn-600 bg-warn-100 text-sm text-warn-700">
+          Tento měsíc máte {monthCount} protokolů – nad rámec férového využití ({PLANS[org.plan].fairUse}). Zatím vás jen upozorňujeme, nic se neúčtuje.
+        </Card>
+      )}
 
       {access.canCreate ? (
         <Link href="/app/novy" className={buttonVariants({ size: "lg", className: "h-16 w-full text-lg sm:w-auto" })}>

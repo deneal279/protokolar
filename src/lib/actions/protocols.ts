@@ -15,13 +15,13 @@ function addMonths(date: Date, months: number) {
 
 /** Založí rozpracovaný protokol pro objekt a přesměruje do průvodce. */
 export async function startProtocolAction(fd: FormData) {
-  const { supabase, org, user } = await getAppContext();
+  const { supabase, org, user, access } = await getAppContext();
   const template = String(fd.get("template") ?? "");
   const siteId = String(fd.get("site_id") ?? "");
   const tpl = getTemplate(template);
   if (!tpl) redirect("/app/novy?chyba=sablona");
 
-  const check = await checkCanStartProtocol(supabase, org);
+  const check = await checkCanStartProtocol(supabase, org, access);
   if (!check.ok) redirect(`/app/nastaveni/predplatne?limit=1`);
 
   const { data: site } = await supabase.from("sites").select("id, client_id").eq("id", siteId).maybeSingle();
@@ -73,8 +73,8 @@ export async function startProtocolAction(fd: FormData) {
 
 /** Duplikovat jako nový (opakovaná kontrola stejného objektu – přístroje z minula, výsledky prázdné). */
 export async function duplicateProtocolAction(fd: FormData) {
-  const { supabase, org, user } = await getAppContext();
-  const check = await checkCanStartProtocol(supabase, org);
+  const { supabase, org, user, access } = await getAppContext();
+  const check = await checkCanStartProtocol(supabase, org, access);
   if (!check.ok) redirect("/app/nastaveni/predplatne?limit=1");
   const id = String(fd.get("id"));
   const { data: src } = await supabase.from("protocols").select("*").eq("id", id).single();

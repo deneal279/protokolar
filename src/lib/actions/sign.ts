@@ -6,6 +6,7 @@ import { getAppContext } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getTemplate } from "@/templates";
 import { validateProtocol } from "@/lib/protocol/validate";
+import { chargeAtSign } from "@/lib/limits";
 import { buildSnapshot, renderProtocolPdf } from "@/lib/pdf/render";
 import { EmailError, sendEmail, textToHtml } from "@/lib/email/send";
 import type { Protocol, ProtocolItem } from "@/lib/protocol/types";
@@ -35,6 +36,18 @@ export async function signProtocolAction(id: string): Promise<Result> {
   if (!absentOk && !sigs?.some((s) => s.role === "customer"))
     problems.push({ step: "sign", message: `Chybí podpis: ${tpl.parties.customer}.` });
   if (problems.length) return { ok: false, error: "Protokol ještě není kompletní.", problems: problems.map((p) => p.message) };
+
+  // Platba: pokrytý tarifem / zkušební dobou, nebo odečíst zakoupený protokol
+  const p2 = protocol as Protocol & { credit_id?: string | null; is_demo?: boolean | null };
+  if (!p2.credit_id) {
+    const charge = await chargeAtSign(supabase, org, access, p2);
+    if (charge === "blocked")
+      return { ok: false, error: "Tento protokol už není pokrytý tarifem. Dokupte prosím protokol nebo vyberte tarif (Nastavení → Předplatné)." };
+    if (charge === "credit") {
+      const { data: creditId } = await createAdminClient().rpc("consume_protocol_credit", { p_org: org.id, p_protocol: protocol.id });
+      if (!creditId) return { ok: false, error: "Zakoupené protokoly jsou vyčerpané. Dokupte prosím další." };
+    }
+  }
 
   // Evidence zařízení u objektu (příště se předvyplní)
   if (tpl.equipment && protocol.site_id) {

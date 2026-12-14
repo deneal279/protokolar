@@ -5,7 +5,7 @@
 - [x] **Fáze 1 – Základ**: projekt, přihlášení/registrace, organizace, zkušební doba, layout aplikace
 - [x] **Fáze 2 – Jádro protokolu + Hasicí přístroje** (+ instalace na plochu telefonu – PWA)
 - [x] **Fáze 3 – Další šablony** (kominík, kotle, předávací protokol, přejímka)
-- [ ] **Fáze 4 – Platby a tarify** (Stripe, limity, režim jen čtení)
+- [x] **Fáze 4 – Platby a tarify** (Stripe, limity, režim jen čtení)
 - [ ] **Fáze 5 – Veřejný web** (landing, obory, ceník, právní stránky, SEO)
 - [ ] **Fáze 6 – Připomínky a plánovač**
 - [ ] **Fáze 7 – Doladění** (onboarding s demo daty, PWA, export, bezpečnost)

@@ -23,8 +23,8 @@ export default async function VyberObjektuPage({ params, searchParams }: PagePro
   const sp = await searchParams;
   const tpl = getTemplate(template);
   if (!tpl) notFound();
-  const { supabase, org } = await getAppContext();
-  const check = await checkCanStartProtocol(supabase, org);
+  const { supabase, org, access } = await getAppContext();
+  const check = await checkCanStartProtocol(supabase, org, access);
   if (!check.ok) redirect("/app/nastaveni/predplatne?limit=1");
 
   const q = typeof sp.q === "string" ? searchTerm(sp.q) : "";

@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { accessState, type Organization } from "@/lib/session";
+import { accessState, loadCredits, type Organization } from "@/lib/session";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -22,7 +22,7 @@ export async function apiContext() {
   if (!m) throw new ApiError(403, "Nemáte přístup k žádné firmě.");
   const { data: org } = await supabase.from("organizations").select("*").eq("id", m.org_id).single<Organization>();
   if (!org) throw new ApiError(403, "Firma nenalezena.");
-  return { supabase, user, org, role: m.role as "owner" | "technician", access: accessState(org) };
+  return { supabase, user, org, role: m.role as "owner" | "technician", access: accessState(org, await loadCredits(supabase, org.id)) };
 }
 
 export function requireCanCreate(access: ReturnType<typeof accessState>) {

@@ -14,7 +14,7 @@ const SECTIONS = [
   { href: "/app/nastaveni/moje-udaje", label: "Moje údaje a podpis", icon: UserRound, ready: true },
   { href: "/app/nastaveni/vzhled-pdf", label: "Vzhled PDF", icon: Palette, ready: false },
   { href: "/app/nastaveni/emaily", label: "E-maily", icon: Mail, ready: false },
-  { href: "/app/nastaveni/predplatne", label: "Předplatné", icon: CreditCard, ready: false },
+  { href: "/app/nastaveni/predplatne", label: "Předplatné", icon: CreditCard, ready: true },
   { href: "/app/nastaveni/export", label: "Export dat", icon: Download, ready: false },
   { href: "/app/nastaveni/heslo", label: "Změna hesla", icon: KeyRound, ready: true },
 ];

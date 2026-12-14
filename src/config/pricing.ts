@@ -27,8 +27,13 @@ export const TRIAL = { days: 14, protocolLimit: 10 } as const;
 
 export const SINGLE = {
   perProtocol: 149,
+  /** Platnost jednotlivě koupeného protokolu (technické rozhodnutí, stejně jako balíček). */
+  perProtocolValidityMonths: 12,
   pack: { count: 5, price: 590, validityMonths: 12 },
 } as const;
+
+/** Po neúspěšné platbě předplatného: kolik dní ještě lze tvořit protokoly, než účet přejde do režimu jen pro čtení. */
+export const PAST_DUE_GRACE_DAYS = 7;
 
 export const PLANS: Record<Exclude<PlanId, "trial" | "single">, Plan> = {
   start: {

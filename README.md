@@ -50,6 +50,24 @@ Volitelně přihlášení přes Google: **Authentication → Sign In / Providers
    e-maily pak ale dojdou **jen na adresu, se kterou jste se v Resendu registrovali** (na zkoušení stačí).
 3. Ve Vercelu **Deployments → ⋯ → Redeploy**, aby se nové klíče načetly.
 
+### 5. Platby – Stripe (fáze 4)
+
+Ceny a produkty se ve Stripe založí **samy** při první platbě – nic v ceníku Stripe nevyplňujete.
+
+1. Na [stripe.com](https://stripe.com) si založte účet. Nahoře nechte zapnutý **Test mode** (zkušební režim, platí se jen testovací kartou).
+2. **Developers → API keys** → `Secret key` (začíná `sk_test_`) → ve Vercelu proměnná `STRIPE_SECRET_KEY`.
+3. **Developers → Webhooks → Add endpoint**:
+   - URL: `https://VASE-ADRESA/api/stripe/webhook`
+   - Události: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+     `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+   - Po uložení zkopírujte **Signing secret** (`whsec_…`) → ve Vercelu `STRIPE_WEBHOOK_SECRET`.
+4. **Settings → Billing → Customer portal** → jednou klikněte **Save** (zapne stránku „Karta, faktury, zrušení“).
+5. V Supabase spusťte migraci `0003_platby.sql` (SQL Editor, jako v kroku 1).
+6. Ve Vercelu **Redeploy**. Vyzkoušení: Nastavení → Předplatné → vyberte tarif → karta `4242 4242 4242 4242`, libovolné budoucí datum a CVC.
+
+Až budete chtít vybírat skutečné peníze: ve Stripe dokončete ověření firmy, přepněte Test mode vypnout
+a kroky 2–4 zopakujte s ostrými klíči (`sk_live_…`).
+
 Pozor: bez vlastní domény posílá Supabase ověřovací e-maily jen v omezeném počtu (pár za hodinu).
 Pro testování to stačí. Později napojíme vlastní odesílání přes Resend.
 

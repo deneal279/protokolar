@@ -20,10 +20,19 @@ export function PlanBanner({ access }: { access: AccessState }) {
         Účet je v režimu jen pro čtení. Archiv a PDF máte k dispozici, nové protokoly ne. {link}
       </div>
     );
+  if (access.reason === "credits" && access.credits <= 2)
+    return (
+      <div className="bg-warn-100 px-4 py-2 text-center text-sm text-warn-700">
+        Zbývají {access.credits} zakoupené protokoly.{" "}
+        <Link href="/app/nastaveni/predplatne" className="font-bold underline">
+          Dokoupit nebo vybrat tarif
+        </Link>
+      </div>
+    );
   if (access.reason === "past_due")
     return (
       <div className="bg-danger-50 px-4 py-2 text-center text-sm text-danger-700">
-        Poslední platba se nepovedla. Zkontrolujte prosím platební kartu.{" "}
+        Poslední platba se nepovedla. Zkontrolujte prosím platební kartu – jinak účet za pár dní přejde do režimu jen pro čtení.{" "}
         <Link href="/app/nastaveni/predplatne" className="font-bold underline">
           Upravit platbu
         </Link>
