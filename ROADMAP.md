@@ -7,7 +7,7 @@
 - [x] **Fáze 3 – Další šablony** (kominík, kotle, předávací protokol, přejímka)
 - [x] **Fáze 4 – Platby a tarify** (Stripe, limity, režim jen čtení)
 - [x] **Fáze 5 – Veřejný web** (landing, obory, ceník, právní stránky, SEO)
-- [ ] **Fáze 6 – Připomínky a plánovač**
+- [x] **Fáze 6 – Připomínky a plánovač**
 - [ ] **Fáze 7 – Doladění** (onboarding s demo daty, PWA, export, bezpečnost)
 
 ## K rozhodnutí (byznys)
@@ -39,3 +39,8 @@
 - Doplnit údaje provozovatele v `src/config/legal.ts` a kontaktní e-mail v `src/config/app.ts`.
 - Obchodní podmínky a ochranu osobních údajů nechat zkontrolovat právníkem (místa [OVĚŘIT]).
 - Ověřit odborná tvrzení v textech oborů `src/templates/<slug>/web.ts`.
+
+## K rozhodnutí (fáze 6)
+
+- Připomínky zákazníkům a plánovač jsou podle ceníku jen v Profi a Tým (+ zkušební verze). Start je nemá. Změna v `PLAN_FEATURES` v `src/config/pricing.ts`.
+- Další nápady: odběr kalendáře (Google/Apple) se všemi zakázkami, SMS připomínky, týdenní pohled.
