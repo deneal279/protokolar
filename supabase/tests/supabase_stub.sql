@@ -1,7 +1,12 @@
 -- Minimální napodobenina prostředí Supabase pro lokální testy migrací a RLS.
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin bypassrls;
+-- Role platí pro celý server – při druhé databázi už existují.
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then
+    create role anon nologin;
+    create role authenticated nologin;
+    create role service_role nologin bypassrls;
+  end if;
+end $$;
 create schema auth;
 create table auth.users (
   id uuid primary key default gen_random_uuid(),

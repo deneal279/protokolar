@@ -22,4 +22,10 @@ for f in supabase/tests/test_*.sql; do
   echo "Test: $f"
   "${PSQL[@]}" -f "$f"
 done
+# Jednosouborová verze (supabase/setup.sql) musí být aktuální a projít na čisté databázi
+node scripts/bundle-migrations.mjs --check
+"${PSQL[@]}" -c "create database setup_test"
+psql -h "$DATA" -p $PORT -U postgres -v ON_ERROR_STOP=1 -q -d setup_test -f supabase/tests/supabase_stub.sql
+psql -h "$DATA" -p $PORT -U postgres -v ON_ERROR_STOP=1 -q -d setup_test -f supabase/setup.sql
+echo "Test: supabase/setup.sql"
 echo "VŠE OK"

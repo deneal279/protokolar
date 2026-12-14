@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BellRing, Building2, ChevronRight, CreditCard, Download, KeyRound, LogOut, Mail, Palette, UserRound, Users } from "lucide-react";
+import { BellRing, Building2, ChevronRight, CreditCard, Download, KeyRound, LogOut, Mail, Palette, ShieldCheck, UserRound, Users } from "lucide-react";
 import { getAppContext } from "@/lib/session";
 import { PageHeader } from "@/components/app/page-header";
 import { signOut } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { switchOrgAction } from "@/lib/actions/team";
+import { isOperator } from "@/lib/operator";
 
 export const metadata: Metadata = { title: "Nastavení" };
 
@@ -29,6 +30,13 @@ export default async function NastaveniPage() {
   return (
     <>
       <PageHeader title="Nastavení" subtitle={`${user.email} · ${org.name}`} />
+      {isOperator(user.email) && (
+        <Link href="/app/nastaveni/stav" className="mb-4 flex h-16 items-center gap-4 rounded-2xl border-2 border-accent-100 bg-white px-5 font-semibold hover:bg-muted">
+          <ShieldCheck className="size-5 text-accent-600" />
+          <span className="flex-1">Stav služeb (jen pro provozovatele)</span>
+          <ChevronRight className="size-5 text-muted-foreground" />
+        </Link>
+      )}
       <ul className="divide-y overflow-hidden rounded-2xl border bg-white">
         {SECTIONS.map(({ href, label, icon: Icon, ready }) => (
           <li key={href}>

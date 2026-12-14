@@ -9,6 +9,7 @@
 - [x] **Fáze 5 – Veřejný web** (landing, obory, ceník, právní stránky, SEO)
 - [x] **Fáze 6 – Připomínky a plánovač**
 - [x] **Fáze 7 – Doladění** (tým a pozvánky, nastavení firmy a vzhledu PDF, průvodce s ukázkou, export, bezpečnost)
+- [ ] **Fáze 8 – Spuštění naostro** (účty a klíče, kontrola „Stav služeb“, české e-maily přihlašování, doména)
 
 ## K rozhodnutí (byznys)
 
