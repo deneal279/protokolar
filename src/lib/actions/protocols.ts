@@ -27,6 +27,19 @@ export async function startProtocolAction(fd: FormData) {
   const { data: site } = await supabase.from("sites").select("id, client_id").eq("id", siteId).maybeSingle();
   if (!site) redirect("/app/novy?chyba=objekt");
 
+  // Protokol ze zakázky (plánovač): ověřit, že zakázka patří k objektu
+  const jobIdRaw = String(fd.get("job_id") ?? "");
+  let jobId: string | null = null;
+  if (jobIdRaw) {
+    const { data: job } = await supabase.from("jobs").select("id, site_id").eq("id", jobIdRaw).maybeSingle();
+    if (job && job.site_id === site.id) jobId = job.id;
+    // Už rozpracovaný protokol k této zakázce? Otevřít ten.
+    if (jobId) {
+      const { data: existing } = await supabase.from("protocols").select("id").eq("job_id", jobId).eq("status", "draft").limit(1).maybeSingle();
+      if (existing) redirect(`/app/protokoly/${existing.id}`);
+    }
+  }
+
   const { data: protocol, error } = await supabase
     .from("protocols")
     .insert({
@@ -34,6 +47,7 @@ export async function startProtocolAction(fd: FormData) {
       template,
       client_id: site.client_id,
       site_id: site.id,
+      job_id: jobId,
       technician_id: user.id,
       created_by: user.id,
       next_due_date: tpl.nextDue.months ? addMonths(new Date(), tpl.nextDue.months) : null,

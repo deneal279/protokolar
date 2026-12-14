@@ -85,3 +85,15 @@ export const yearlyPrice = (monthly: number) => monthly * YEARLY_MONTHS_PAID;
 
 export const formatCzk = (n: number) =>
   new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK", maximumFractionDigits: 0 }).format(n);
+
+/**
+ * Funkce podle tarifu (vynucuje server). Odpovídá seznamu funkcí v PLANS.
+ * Zkušební verze má vše, aby šlo vyzkoušet.
+ */
+export const PLAN_FEATURES: Record<PlanId, { clientReminders: boolean; planner: boolean }> = {
+  trial: { clientReminders: true, planner: true },
+  single: { clientReminders: false, planner: false },
+  start: { clientReminders: false, planner: false },
+  profi: { clientReminders: true, planner: true },
+  team: { clientReminders: true, planner: true },
+};

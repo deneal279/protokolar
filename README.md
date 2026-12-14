@@ -68,6 +68,16 @@ Ceny a produkty se ve Stripe založí **samy** při první platbě – nic v cen
 Až budete chtít vybírat skutečné peníze: ve Stripe dokončete ověření firmy, přepněte Test mode vypnout
 a kroky 2–4 zopakujte s ostrými klíči (`sk_live_…`).
 
+### 6. Připomínky a plánovač (fáze 6)
+
+1. V Supabase spusťte migraci `0004_pripominky.sql` (SQL Editor).
+2. Ve Vercelu přidejte proměnnou `CRON_SECRET` – libovolný dlouhý náhodný text (40+ znaků, např. z generátoru hesel).
+3. **Redeploy**. Vercel pak sám každý den v 7:00 (v zimě, v létě v 8:00) spustí rozesílání připomínek –
+   nastavení je v souboru `vercel.json`, nic dalšího se neklikají.
+4. Kontrola: Vercel → projekt → **Settings → Cron Jobs** – má tam být `/api/cron/reminders`.
+
+Připomínky zákazníkům potřebují zapnuté e-maily (Resend). Bez vlastní domény dojdou jen na váš e-mail.
+
 Pozor: bez vlastní domény posílá Supabase ověřovací e-maily jen v omezeném počtu (pár za hodinu).
 Pro testování to stačí. Později napojíme vlastní odesílání přes Resend.
 

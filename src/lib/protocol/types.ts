@@ -35,6 +35,7 @@ export interface Protocol {
   number: string;
   client_id: string | null;
   site_id: string | null;
+  job_id?: string | null;
   technician_id: string | null;
   data: Record<string, unknown>;
   ai_meta: Record<string, FieldMeta>;

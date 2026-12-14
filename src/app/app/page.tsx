@@ -8,6 +8,11 @@ import { PLAN_LABEL } from "@/config/pricing";
 import { PLANS, TRIAL } from "@/config/pricing";
 import { formatDate } from "@/lib/utils";
 import { APP } from "@/config/app";
+import { DueList } from "@/components/jobs/due-list";
+import { JobCard } from "@/components/jobs/job-card";
+import { JOB_SELECT, dueToPlan, type JobRow } from "@/lib/jobs";
+import { dayLabel, pragueDate, pragueParts, pragueToUtcIso } from "@/lib/datetime";
+import { hasFeature } from "@/lib/features";
 import { InstallCard } from "@/components/pwa/install-card";
 import { ProtocolList, PROTOCOL_ROW_SELECT, type ProtocolRow } from "@/components/protocol/protocol-list";
 
@@ -16,8 +21,8 @@ export const metadata: Metadata = { title: "Přehled" };
 function dates() {
   const now = new Date();
   return {
-    today: now.toISOString().slice(0, 10),
-    in60: new Date(now.getTime() + 60 * 864e5).toISOString().slice(0, 10),
+    today: pragueDate(0, now),
+    in60: pragueDate(60, now),
     monthStart: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
   };
 }
@@ -25,14 +30,22 @@ function dates() {
 export default async function PrehledPage() {
   const { supabase, profile, org, access } = await getAppContext();
   const { today, in60, monthStart } = dates();
-  const [{ data: drafts }, { data: due }, { count: monthCount }] = await Promise.all([
+  const [{ data: drafts }, due, { count: monthCount }] = await Promise.all([
     supabase.from("protocols").select(PROTOCOL_ROW_SELECT).eq("status", "draft").order("updated_at", { ascending: false }).limit(5),
-    // Nejnovější podepsané protokoly, jejichž příští kontrola se blíží (bez nahrazených verzí)
-    supabase.from("protocols").select(PROTOCOL_ROW_SELECT).neq("status", "draft").lte("next_due_date", in60).gte("next_due_date", today).order("next_due_date").limit(8),
+    // Kontroly k naplánování: poslední protokol u objektu a oboru, termín do 60 dnů nebo propadlý
+    dueToPlan(supabase, in60, 8),
     supabase.from("protocols").select("id", { count: "exact", head: true }).neq("status", "draft").gte("signed_at", monthStart),
   ]);
   const draftRows = (drafts ?? []) as unknown as ProtocolRow[];
-  const dueRows = (due ?? []) as unknown as ProtocolRow[];
+  const { data: jobsData } = await supabase
+    .from("jobs")
+    .select(JOB_SELECT)
+    .eq("status", "planned")
+    .gte("scheduled_at", pragueToUtcIso(today, "00:00"))
+    .lt("scheduled_at", pragueToUtcIso(pragueDate(2), "00:00"))
+    .order("scheduled_at");
+  const soonJobs = (jobsData ?? []) as unknown as JobRow[];
+  const canPlan = hasFeature(org, access.canCreate, "planner");
   const firstName = profile.full_name?.split(" ")[0];
 
   return (
@@ -77,8 +90,8 @@ export default async function PrehledPage() {
           <CardTitle className="mb-4 flex items-center gap-2">
             <BellRing className="size-5 text-primary-600" /> Blížící se termíny
           </CardTitle>
-          {dueRows.length ? (
-            <ProtocolList rows={dueRows} showDue />
+          {due.length ? (
+            <DueList rows={due} canPlan={canPlan} />
           ) : (
             <EmptyState
               icon={<BellRing />}
@@ -91,7 +104,19 @@ export default async function PrehledPage() {
           <CardTitle className="mb-4 flex items-center gap-2">
             <CalendarDays className="size-5 text-primary-600" /> Dnes a zítra
           </CardTitle>
-          <EmptyState icon={<CalendarDays />} title="Žádné zakázky" text="Naplánované zakázky na dnešek a zítřek." />
+          {soonJobs.length ? (
+            <div className="space-y-3">
+              {soonJobs.map((j) => (
+                <div key={j.id}>
+                  <p className="mb-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">{dayLabel(pragueParts(j.scheduled_at).date)}</p>
+                  <JobCard job={j} canStart={access.canCreate} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState icon={<CalendarDays />} title="Žádné zakázky" text="Naplánované zakázky na dnešek a zítřek uvidíte tady." />
+          )}
+          <Link href="/app/zakazky" className="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline">Všechny zakázky →</Link>
         </Card>
         <Card className="space-y-4">
           <CardTitle className="flex items-center gap-2">

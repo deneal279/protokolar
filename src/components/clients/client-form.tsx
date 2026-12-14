@@ -21,6 +21,7 @@ export interface ClientValues {
   city?: string | null;
   zip?: string | null;
   note?: string | null;
+  reminders_opt_out?: boolean;
 }
 
 /** Formulář klienta s doplněním z ARES. U nového klienta i první objekt. */
@@ -151,6 +152,13 @@ export function ClientForm({
       <Field label="Poznámka" htmlFor="note">
         <Textarea id="note" name="note" rows={2} value={v.note ?? ""} onChange={set("note")} />
       </Field>
+
+      {isEdit && (
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" name="reminders_opt_out" defaultChecked={!!initial?.reminders_opt_out} className="size-5 accent-primary-800" />
+          Neposílat tomuto klientovi připomínky dalších kontrol
+        </label>
+      )}
 
       {state?.error && <Alert tone="danger">{state.error}</Alert>}
       <SubmitButton size="lg" className="w-full sm:w-auto" pendingText="Ukládám…">

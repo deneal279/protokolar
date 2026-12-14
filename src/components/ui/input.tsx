@@ -48,3 +48,15 @@ export function Field({
     </div>
   );
 }
+
+export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      className={cn(
+        "flex h-12 w-full rounded-xl border-2 border-border bg-white px-3 text-base text-foreground focus:border-primary-600 focus:outline-none disabled:opacity-60",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

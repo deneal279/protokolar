@@ -12,7 +12,8 @@ export async function sendEmail(opts: {
   html?: string;
   replyTo?: string | null;
   fromName?: string | null;
-  attachments?: { filename: string; content: Buffer }[];
+  attachments?: { filename: string; content: Buffer | string; contentType?: string }[];
+  headers?: Record<string, string>;
 }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new EmailError("Odesílání e-mailů zatím není zapnuté (chybí klíč RESEND_API_KEY). PDF si můžete stáhnout a poslat ručně.");
@@ -29,6 +30,7 @@ export async function sendEmail(opts: {
     html: opts.html,
     replyTo: opts.replyTo ?? undefined,
     attachments: opts.attachments,
+    headers: opts.headers,
   });
   if (error) {
     const msg = (error.message ?? "").toLowerCase();
@@ -39,12 +41,12 @@ export async function sendEmail(opts: {
 }
 
 /** Jednoduché HTML z textu (zachová odstavce). */
-export function textToHtml(text: string) {
+export function textToHtml(text: string, footerHtml = "") {
   const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0f172a">${esc
     .split(/\n{2,}/)
     .map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)
-    .join("")}<p style="color:#556070;font-size:12px;margin-top:24px">Odesláno z aplikace ${APP.name}.</p></div>`;
+    .join("")}<p style="color:#556070;font-size:12px;margin-top:24px">Odesláno z aplikace ${APP.name}.${footerHtml}</p></div>`;
 }
 
 export { fillTemplate } from "./fill";

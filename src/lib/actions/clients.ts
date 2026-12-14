@@ -83,7 +83,10 @@ export async function updateClientAction(_: ActionState, fd: FormData): Promise<
   const id = String(fd.get("id"));
   const parsed = clientSchema.safeParse(form(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { error } = await supabase.from("clients").update(parsed.data).eq("id", id);
+  const { error } = await supabase
+    .from("clients")
+    .update({ ...parsed.data, reminders_opt_out: fd.get("reminders_opt_out") === "on" })
+    .eq("id", id);
   if (error) return { error: "Změny se nepodařilo uložit." };
   revalidatePath(`/app/klienti/${id}`);
   redirect(`/app/klienti/${id}`);

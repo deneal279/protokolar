@@ -92,7 +92,19 @@ export async function signProtocolAction(id: string): Promise<Result> {
     .eq("status", "draft");
   if (error) return { ok: false, error: "Podepsání se nepovedlo. Zkuste to prosím znovu." };
 
-  // Připomínky další kontroly (odesílání řeší fáze 6)
+  // Starší připomínky ke stejnému objektu a oboru jsou vyřízené – kontrola právě proběhla.
+  if (protocol.site_id)
+    await admin
+      .from("reminders")
+      .update({ status: "done" })
+      .eq("org_id", org.id)
+      .eq("site_id", protocol.site_id)
+      .eq("template", protocol.template)
+      .eq("status", "pending");
+  // Zakázka, ze které protokol vznikl, je hotová.
+  if (protocol.job_id) await supabase.from("jobs").update({ status: "done" }).eq("id", protocol.job_id);
+
+  // Připomínky další kontroly (rozesílá denně /api/cron/reminders)
   if (protocol.next_due_date) {
     const due = new Date(protocol.next_due_date);
     const minus = (days: number) => {
