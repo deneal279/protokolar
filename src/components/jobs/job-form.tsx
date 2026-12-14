@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { SitePicker } from "./site-picker";
 import { saveJobAction } from "@/lib/actions/jobs";
 import { templateList } from "@/templates/registry";
 
@@ -20,14 +21,7 @@ export function JobForm({
     <form action={saveJobAction} className="space-y-4">
       {values.id && <input type="hidden" name="id" value={values.id} />}
       <Field label="Zákazník a objekt" htmlFor="site_id">
-        <Select id="site_id" name="site_id" required defaultValue={values.site_id ?? ""}>
-          <option value="" disabled>Vyberte…</option>
-          {sites.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.clients?.name} – {s.name}{s.city ? `, ${s.city}` : ""}
-            </option>
-          ))}
-        </Select>
+        <SitePicker sites={sites} defaultValue={values.site_id} />
       </Field>
       <Field label="Obor" htmlFor="template">
         <Select id="template" name="template" required defaultValue={values.template ?? ""}>

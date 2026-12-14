@@ -49,6 +49,7 @@ export async function runStructured<S extends z.ZodType>(opts: {
   effort?: "low" | "medium" | "high";
   ctx: AiContext;
 }): Promise<z.infer<S>> {
+  await checkAiLimits(opts.ctx);
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   (opts.images ?? []).slice(0, AI.maxImages).forEach((img, i) => {
     content.push({ type: "text", text: `Foto ${i + 1}:` });
@@ -93,6 +94,19 @@ export async function runStructured<S extends z.ZodType>(opts: {
       throw new AiError("AI teď nefunguje. Zkuste to prosím znovu, případně vyplňte ručně.", err.message);
     throw new AiError("Něco se nepovedlo. Zkuste to prosím znovu.", String(err));
   }
+}
+
+/** Server: kolik AI dotazů uživatel/firma nedávno udělali (tabulka ai_usage). */
+async function checkAiLimits(ctx: AiContext) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  const admin = createAdminClient();
+  const since = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const [{ count: userHour }, { count: orgDay }] = await Promise.all([
+    admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("user_id", ctx.userId).gte("created_at", since(3600_000)),
+    admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("org_id", ctx.orgId).gte("created_at", since(86_400_000)),
+  ]);
+  if ((userHour ?? 0) >= AI.limits.perUserHour || (orgDay ?? 0) >= AI.limits.perOrgDay)
+    throw new AiError("Dosáhli jste dočasného limitu AI dotazů. Zkuste to prosím později, nebo vyplňte údaje ručně.", "rate-limit");
 }
 
 async function logUsage(

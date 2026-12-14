@@ -8,6 +8,8 @@ export const AI = {
   /** Max. počet fotek v jednom dotazu. */
   maxImages: 6,
   timeoutMs: 90_000,
+  /** Pojistka proti zneužití / zacyklení: max. počet AI dotazů (běžný protokol = 1–5 dotazů). */
+  limits: { perUserHour: 60, perOrgDay: 600 },
   /** Ceny v USD za 1M tokenů (pro výpočet nákladů v tabulce ai_usage). */
   pricing: {
     "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
