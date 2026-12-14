@@ -34,6 +34,7 @@ export interface Profile {
   full_name: string | null;
   phone: string | null;
   certificate_number: string | null;
+  certificates: Record<string, string> | null;
   signature_path: string | null;
   current_org_id: string | null;
 }

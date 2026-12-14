@@ -40,6 +40,16 @@ V Supabase → **Authentication → URL Configuration**:
 Volitelně přihlášení přes Google: **Authentication → Sign In / Providers → Google**
 (vyžaduje OAuth klíč z Google Cloud Console – návod je přímo u nastavení v Supabase).
 
+### 4. AI a e-maily (fáze 2)
+
+1. **Claude API**: [console.anthropic.com](https://console.anthropic.com) → **API Keys** → **Create Key**.
+   Ve Vercelu přidejte proměnnou `ANTHROPIC_API_KEY`. Nastavte si tam i měsíční limit útraty (Billing → Limits).
+2. **Resend**: [resend.com](https://resend.com) → **API Keys** → **Create API Key**.
+   Ve Vercelu přidejte `RESEND_API_KEY` a `EMAIL_FROM`.
+   Dokud nemáte vlastní doménu, nechte `EMAIL_FROM="protokolář.cz <onboarding@resend.dev>"` –
+   e-maily pak ale dojdou **jen na adresu, se kterou jste se v Resendu registrovali** (na zkoušení stačí).
+3. Ve Vercelu **Deployments → ⋯ → Redeploy**, aby se nové klíče načetly.
+
 Pozor: bez vlastní domény posílá Supabase ověřovací e-maily jen v omezeném počtu (pár za hodinu).
 Pro testování to stačí. Později napojíme vlastní odesílání přes Resend.
 

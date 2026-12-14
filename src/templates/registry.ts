@@ -38,7 +38,7 @@ export const TEMPLATES: Record<TemplateSlug, TemplateMeta> = {
     icon: "FireExtinguisher",
     defaultIntervalMonths: 12,
     order: 1,
-    available: false,
+    available: true,
   },
   kotle: {
     slug: "kotle",

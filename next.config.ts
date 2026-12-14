@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Písma pro PDF musí být součástí nasazení na Vercelu
+  outputFileTracingIncludes: {
+    "/**": ["./src/lib/pdf/fonts/**"],
+  },
+  serverExternalPackages: ["@react-pdf/renderer"],
   experimental: {
     serverActions: { bodySizeLimit: "10mb" },
   },

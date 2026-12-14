@@ -12,6 +12,8 @@ export const APP = {
   trialProtocolLimit: 10,
   /** Kontaktní e-mail (doplní se, až bude doména). */
   contactEmail: "info@example.com",
+  /** Odhad ušetřeného času na jeden protokol v minutách (přehled). [OVĚŘIT] */
+  minutesSavedPerProtocol: 40,
   locale: "cs-CZ",
   currency: "CZK",
 } as const;

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Nastavení" };
 const SECTIONS = [
   { href: "/app/nastaveni/firma", label: "Firma", icon: Building2, ready: false },
   { href: "/app/nastaveni/uzivatele", label: "Uživatelé a role", icon: Users, ready: false },
-  { href: "/app/nastaveni/moje-udaje", label: "Moje údaje a podpis", icon: UserRound, ready: false },
+  { href: "/app/nastaveni/moje-udaje", label: "Moje údaje a podpis", icon: UserRound, ready: true },
   { href: "/app/nastaveni/vzhled-pdf", label: "Vzhled PDF", icon: Palette, ready: false },
   { href: "/app/nastaveni/emaily", label: "E-maily", icon: Mail, ready: false },
   { href: "/app/nastaveni/predplatne", label: "Předplatné", icon: CreditCard, ready: false },

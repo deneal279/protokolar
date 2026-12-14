@@ -260,6 +260,11 @@ create or replace function public.assign_protocol_number()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare v_seq int;
 begin
+  -- Oprava (nová verze) přebírá číslo původního protokolu
+  if new.previous_id is not null then
+    select number into new.number from public.protocols
+      where id = new.previous_id and org_id = new.org_id;
+  end if;
   if new.number is null then
     update public.organizations set protocol_seq = protocol_seq + 1
       where id = new.org_id returning protocol_seq into v_seq;

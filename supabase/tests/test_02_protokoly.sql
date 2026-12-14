@@ -23,6 +23,14 @@ do $$ begin
   assert (select number from public.protocols where template='kotle') = to_char(now(),'YYYY') || '/0002', 'číslo protokolu 2';
 end $$;
 
+-- Oprava (nová verze) přebírá číslo původního protokolu
+insert into public.protocols (org_id, template, previous_id, version)
+  select org_id, 'kotle', id, 2 from public.protocols where template='kotle';
+do $$ begin
+  assert (select count(*) from public.protocols where template='kotle' and number = to_char(now(),'YYYY') || '/0002') = 2, 'verze má stejné číslo';
+end $$;
+delete from public.protocols where version = 2;
+
 -- A nesmí vložit data do cizí organizace
 do $$ begin
   begin

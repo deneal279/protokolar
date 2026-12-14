@@ -7,11 +7,31 @@ import { buttonVariants } from "@/components/ui/button";
 import { PLAN_LABEL } from "@/config/pricing";
 import { TRIAL } from "@/config/pricing";
 import { formatDate } from "@/lib/utils";
+import { APP } from "@/config/app";
+import { ProtocolList, PROTOCOL_ROW_SELECT, type ProtocolRow } from "@/components/protocol/protocol-list";
 
 export const metadata: Metadata = { title: "Přehled" };
 
+function dates() {
+  const now = new Date();
+  return {
+    today: now.toISOString().slice(0, 10),
+    in60: new Date(now.getTime() + 60 * 864e5).toISOString().slice(0, 10),
+    monthStart: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+  };
+}
+
 export default async function PrehledPage() {
-  const { profile, org, access } = await getAppContext();
+  const { supabase, profile, org, access } = await getAppContext();
+  const { today, in60, monthStart } = dates();
+  const [{ data: drafts }, { data: due }, { count: monthCount }] = await Promise.all([
+    supabase.from("protocols").select(PROTOCOL_ROW_SELECT).eq("status", "draft").order("updated_at", { ascending: false }).limit(5),
+    // Nejnovější podepsané protokoly, jejichž příští kontrola se blíží (bez nahrazených verzí)
+    supabase.from("protocols").select(PROTOCOL_ROW_SELECT).neq("status", "draft").lte("next_due_date", in60).gte("next_due_date", today).order("next_due_date").limit(8),
+    supabase.from("protocols").select("id", { count: "exact", head: true }).neq("status", "draft").gte("signed_at", monthStart),
+  ]);
+  const draftRows = (drafts ?? []) as unknown as ProtocolRow[];
+  const dueRows = (due ?? []) as unknown as ProtocolRow[];
   const firstName = profile.full_name?.split(" ")[0];
 
   return (
@@ -38,17 +58,25 @@ export default async function PrehledPage() {
           <CardTitle className="mb-4 flex items-center gap-2">
             <FilePen className="size-5 text-primary-600" /> Rozpracované protokoly
           </CardTitle>
-          <EmptyState icon={<FilePen />} title="Nic rozpracovaného" text="Rozpracované protokoly najdete tady a můžete v nich pokračovat." />
+          {draftRows.length ? (
+            <ProtocolList rows={draftRows} />
+          ) : (
+            <EmptyState icon={<FilePen />} title="Nic rozpracovaného" text="Rozpracované protokoly najdete tady a můžete v nich pokračovat." />
+          )}
         </Card>
         <Card>
           <CardTitle className="mb-4 flex items-center gap-2">
             <BellRing className="size-5 text-primary-600" /> Blížící se termíny
           </CardTitle>
-          <EmptyState
-            icon={<BellRing />}
-            title="Zatím žádné termíny"
-            text="Po prvním protokolu tu uvidíte kontroly, které klientům brzy propadnou."
-          />
+          {dueRows.length ? (
+            <ProtocolList rows={dueRows} showDue />
+          ) : (
+            <EmptyState
+              icon={<BellRing />}
+              title="Zatím žádné termíny"
+              text="Tady uvidíte kontroly, které klientům propadnou do 60 dnů."
+            />
+          )}
         </Card>
         <Card>
           <CardTitle className="mb-4 flex items-center gap-2">
@@ -62,11 +90,11 @@ export default async function PrehledPage() {
           </CardTitle>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-muted p-4">
-              <p className="text-3xl font-extrabold text-primary-900">0</p>
+              <p className="text-3xl font-extrabold text-primary-900">{monthCount ?? 0}</p>
               <p className="text-sm text-muted-foreground">protokolů</p>
             </div>
             <div className="rounded-xl bg-muted p-4">
-              <p className="text-3xl font-extrabold text-primary-900">0 h</p>
+              <p className="text-3xl font-extrabold text-primary-900">{Math.round(((monthCount ?? 0) * APP.minutesSavedPerProtocol) / 60)} h</p>
               <p className="text-sm text-muted-foreground">ušetřeno (odhad)</p>
             </div>
           </div>
