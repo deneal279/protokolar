@@ -8,7 +8,7 @@
 - [x] **Fáze 4 – Platby a tarify** (Stripe, limity, režim jen čtení)
 - [x] **Fáze 5 – Veřejný web** (landing, obory, ceník, právní stránky, SEO)
 - [x] **Fáze 6 – Připomínky a plánovač**
-- [ ] **Fáze 7 – Doladění** (onboarding s demo daty, PWA, export, bezpečnost)
+- [x] **Fáze 7 – Doladění** (tým a pozvánky, nastavení firmy a vzhledu PDF, průvodce s ukázkou, export, bezpečnost)
 
 ## K rozhodnutí (byznys)
 
@@ -44,3 +44,9 @@
 
 - Připomínky zákazníkům a plánovač jsou podle ceníku jen v Profi a Tým (+ zkušební verze). Start je nemá. Změna v `PLAN_FEATURES` v `src/config/pricing.ts`.
 - Další nápady: odběr kalendáře (Google/Apple) se všemi zakázkami, SMS připomínky, týdenní pohled.
+
+## Po fázi 7 (před ostrým spuštěním)
+
+- Vyzkoušet celý postup se skutečnými klíči (Supabase, Claude, Resend, Stripe) – viz README.
+- Limity AI dotazů (`AI.limits` v `src/config/ai.ts`) upravit podle skutečného provozu.
+- Export: nejvýš 400 PDF v jednom ZIPu. Kdo jich za rok má víc, potřebuje export po částech (doplnit, až bude potřeba).

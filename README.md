@@ -78,6 +78,12 @@ a kroky 2–4 zopakujte s ostrými klíči (`sk_live_…`).
 
 Připomínky zákazníkům potřebují zapnuté e-maily (Resend). Bez vlastní domény dojdou jen na váš e-mail.
 
+### 7. Tým, nastavení firmy, export (fáze 7)
+
+1. V Supabase spusťte migraci `0005_tym.sql` (SQL Editor).
+2. **Redeploy** není potřeba – nic nového se nenastavuje.
+3. Pozvánky kolegům odcházejí e-mailem přes Resend. Kolega se registruje stejným e-mailem, na který přišla pozvánka.
+
 Pozor: bez vlastní domény posílá Supabase ověřovací e-maily jen v omezeném počtu (pár za hodinu).
 Pro testování to stačí. Později napojíme vlastní odesílání přes Resend.
 
