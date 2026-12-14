@@ -5,12 +5,14 @@ import { getAppContext } from "@/lib/session";
 import { PageHeader } from "@/components/app/page-header";
 import { signOut } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/input";
+import { switchOrgAction } from "@/lib/actions/team";
 
 export const metadata: Metadata = { title: "Nastavení" };
 
 const SECTIONS = [
   { href: "/app/nastaveni/firma", label: "Firma", icon: Building2, ready: false },
-  { href: "/app/nastaveni/uzivatele", label: "Uživatelé a role", icon: Users, ready: false },
+  { href: "/app/nastaveni/uzivatele", label: "Uživatelé a role", icon: Users, ready: true },
   { href: "/app/nastaveni/moje-udaje", label: "Moje údaje a podpis", icon: UserRound, ready: true },
   { href: "/app/nastaveni/pripominky", label: "Připomínky", icon: BellRing, ready: true },
   { href: "/app/nastaveni/vzhled-pdf", label: "Vzhled PDF", icon: Palette, ready: false },
@@ -21,7 +23,9 @@ const SECTIONS = [
 ];
 
 export default async function NastaveniPage() {
-  const { user, org } = await getAppContext();
+  const { supabase, user, org } = await getAppContext();
+  const { data: myOrgs } = await supabase.from("memberships").select("org_id, organizations(name)").eq("user_id", user.id);
+  const orgs = (myOrgs ?? []) as unknown as { org_id: string; organizations: { name: string } | null }[];
   return (
     <>
       <PageHeader title="Nastavení" subtitle={`${user.email} · ${org.name}`} />
@@ -44,6 +48,17 @@ export default async function NastaveniPage() {
           </li>
         ))}
       </ul>
+      {orgs.length > 1 && (
+        <form action={switchOrgAction} className="mt-6 flex flex-col gap-2 rounded-2xl border bg-white p-5 sm:flex-row sm:items-center">
+          <label htmlFor="org_id" className="font-semibold sm:flex-1">Pracujete pro více firem</label>
+          <Select id="org_id" name="org_id" defaultValue={org.id} className="sm:w-64">
+            {orgs.map((o) => (
+              <option key={o.org_id} value={o.org_id}>{o.organizations?.name}</option>
+            ))}
+          </Select>
+          <Button variant="outline">Přepnout</Button>
+        </form>
+      )}
       <form action={signOut} className="mt-6">
         <Button variant="outline" className="w-full sm:w-auto">
           <LogOut /> Odhlásit se

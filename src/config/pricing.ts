@@ -23,7 +23,8 @@ export interface Plan {
 /** Roční platba = 10 měsíců (2 měsíce zdarma). */
 export const YEARLY_MONTHS_PAID = 10;
 
-export const TRIAL = { days: 14, protocolLimit: 10 } as const;
+/** Zkušební verze; `users` = kolik lidí si může vyzkoušet tým. */
+export const TRIAL = { days: 14, protocolLimit: 10, users: 3 } as const;
 
 export const SINGLE = {
   perProtocol: 149,

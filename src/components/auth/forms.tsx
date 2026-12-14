@@ -20,7 +20,7 @@ function Message({ state }: { state: FormState }) {
   return null;
 }
 
-export function SignUpForm() {
+export function SignUpForm({ email, invited }: { email?: string; invited?: string } = {}) {
   const [state, action] = useActionState(signUp, undefined);
   if (state?.ok) return <Message state={state} />;
   return (
@@ -28,11 +28,15 @@ export function SignUpForm() {
       <Field label="Vaše jméno" htmlFor="full_name">
         <Input id="full_name" name="full_name" autoComplete="name" required />
       </Field>
-      <Field label="Název firmy (nepovinné)" htmlFor="company_name" hint="Jste OSVČ? Klidně nechte prázdné.">
-        <Input id="company_name" name="company_name" autoComplete="organization" />
-      </Field>
+      {invited ? (
+        <Alert tone="ok">Připojíte se do firmy {invited}. Registrujte se e-mailem, na který přišla pozvánka.</Alert>
+      ) : (
+        <Field label="Název firmy (nepovinné)" htmlFor="company_name" hint="Jste OSVČ? Klidně nechte prázdné.">
+          <Input id="company_name" name="company_name" autoComplete="organization" />
+        </Field>
+      )}
       <Field label="E-mail" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required />
+        <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={email} />
       </Field>
       <Field label="Heslo" htmlFor="password" hint="Aspoň 8 znaků.">
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
