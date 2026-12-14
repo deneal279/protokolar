@@ -8,6 +8,7 @@ export interface Organization {
   ico: string | null;
   dic: string | null;
   email_settings?: Record<string, string> | null;
+  pdf_settings?: { color?: string; footer?: string } | null;
   street: string | null;
   city: string | null;
   zip: string | null;

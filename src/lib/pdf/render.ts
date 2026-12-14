@@ -5,7 +5,7 @@ import { ProtocolPdf, type PdfImage } from "./protocol-pdf";
 import { getTemplate } from "@/templates";
 import type { Protocol, ProtocolItem, ProtocolSnapshot } from "@/lib/protocol/types";
 
-async function loadImage(supabase: SupabaseClient, path: string | null | undefined): Promise<PdfImage | null> {
+export async function loadImage(supabase: SupabaseClient, path: string | null | undefined): Promise<PdfImage | null> {
   if (!path) return null;
   const { data } = await supabase.storage.from("files").download(path);
   if (!data) return null;
@@ -107,4 +107,34 @@ export async function buildSnapshot(supabase: SupabaseClient, protocol: Protocol
     site: site ?? null,
     signatures: ((sigs ?? []) as ProtocolSnapshot["signatures"]).filter((s) => s.role === "technician" || s.role === "customer"),
   };
+}
+
+/** Ukázkové PDF s údaji a vzhledem firmy (Nastavení → Vzhled PDF). */
+export async function renderSamplePdf(supabase: SupabaseClient, org: { name: string; ico?: string | null; dic?: string | null; street?: string | null; city?: string | null; zip?: string | null; phone?: string | null; email?: string | null; web?: string | null; logo_path?: string | null; pdf_settings?: unknown }, slug: string) {
+  const { SAMPLES } = await import("@/lib/demo/samples");
+  const { demoSnapshot } = await import("@/lib/demo/data");
+  const tpl = getTemplate(slug) ?? getTemplate("hasicske-pristroje")!;
+  const sample = SAMPLES[tpl.meta.slug];
+  const pdf = (org.pdf_settings ?? {}) as { color?: string; footer?: string };
+  const snap = demoSnapshot();
+  snap.company = { name: org.name, ico: org.ico, dic: org.dic, street: org.street, city: org.city, zip: org.zip, phone: org.phone, email: org.email, web: org.web, logo_path: org.logo_path, pdf_color: pdf.color ?? null, pdf_footer: pdf.footer ?? null };
+  const logo = await loadImage(supabase, org.logo_path);
+  return renderToBuffer(
+    ProtocolPdf({
+      tpl,
+      number: "UKÁZKA",
+      version: 1,
+      inspectionDate: new Date().toISOString().slice(0, 10),
+      nextDueDate: sample.nextDue,
+      data: sample.data,
+      items: sample.items.map((it, i) => ({ ...it, id: `demo-${i}` })) as ProtocolItem[],
+      snapshot: { ...snap, client: { ...snap.client, ...sample.client }, site: sample.site },
+      customerAbsent: false,
+      customerAbsentNote: null,
+      logo,
+      signatures: [],
+      photos: [],
+      draft: true,
+    }),
+  );
 }
