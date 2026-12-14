@@ -8,7 +8,7 @@ import {
 import type { TemplateConfig } from "@/templates/types";
 import type { ProtocolItem } from "@/lib/protocol/types";
 import { getTemplate } from "@/templates";
-import { countResults, defaultConclusion, equipmentTitle } from "@/lib/protocol/summary";
+import { countResults, defaultConclusion, equipmentTitle, itemLabel } from "@/lib/protocol/summary";
 import { validateProtocol, type Problem } from "@/lib/protocol/validate";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
@@ -35,7 +35,6 @@ export interface WizardProps {
   technician: { name: string; certificate: string | null; signaturePath: string | null; signatureUrl: string | null };
 }
 
-const STEPS = ["Klient", "Přístroje", "Kontrola", "Podpis"] as const;
 
 export function ProtocolWizard(props: WizardProps) {
   const tpl = getTemplate(props.protocol.template) as TemplateConfig;
@@ -106,6 +105,8 @@ export function ProtocolWizard(props: WizardProps) {
   }
 
   const current = st.items.find((i) => i.id === openItem);
+  const eq = tpl.equipment;
+  const STEPS = ["Klient", eq?.texts.step ?? "Údaje", "Shrnutí", "Podpis"];
 
   return (
     <div className="-mx-4 -mt-6 sm:mx-0 sm:mt-0">
@@ -166,7 +167,7 @@ export function ProtocolWizard(props: WizardProps) {
               )}
             </div>
             <div className="rounded-2xl bg-white p-4 shadow-sm">
-              <Label htmlFor="inspection_date">Datum kontroly</Label>
+              <Label htmlFor="inspection_date">{tpl.dateLabel}</Label>
               <Input id="inspection_date" type="date" value={st.fields.inspection_date} onChange={(e) => st.updateFields({ inspection_date: e.target.value })} />
             </div>
           </section>
@@ -184,8 +185,8 @@ export function ProtocolWizard(props: WizardProps) {
             </div>
             {st.items.length === 0 && (
               <div className="rounded-2xl border-2 border-dashed bg-white p-6 text-center">
-                <p className="font-bold text-primary-900">Zatím žádné přístroje</p>
-                <p className="mt-1 text-muted-foreground">Přidejte první přístroj a vyfoťte jeho štítek. Příště se seznam předvyplní.</p>
+                <p className="font-bold text-primary-900">Seznam je zatím prázdný</p>
+                <p className="mt-1 text-muted-foreground">{tpl.equipment.texts.emptyHint}</p>
               </div>
             )}
             <ul className="space-y-2">
@@ -199,7 +200,7 @@ export function ProtocolWizard(props: WizardProps) {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{equipmentTitle(tpl, it.data)}</span>
-                        <span className="block truncate text-sm text-muted-foreground">{String(it.data.umisteni ?? "Bez umístění")}</span>
+                        <span className="block truncate text-sm text-muted-foreground">{String(it.data[tpl.equipment!.subtitleField ?? "umisteni"] ?? "")}</span>
                       </span>
                       {yellow && <span className="rounded-full bg-warn-100 px-2 py-0.5 text-xs font-bold text-warn-700">ověřit</span>}
                       {it.defects.length > 0 && <span className="rounded-full bg-warn-100 px-2 py-0.5 text-xs font-bold text-warn-700">{it.defects.length}× závada</span>}
@@ -220,11 +221,11 @@ export function ProtocolWizard(props: WizardProps) {
             </ul>
             <div className="grid gap-2 sm:grid-cols-2">
               <Button variant="outline" onClick={addItem} className="h-14">
-                <Plus /> Přidat přístroj
+                <Plus /> {tpl.equipment.texts.add}
               </Button>
-              {counts.pending > 0 && st.items.length > 0 && (
+              {counts.pending > 0 && st.items.length > 0 && tpl.equipment.texts.bulkOk && (
                 <Button variant="outline" onClick={() => setConfirmAllOk(true)} className="h-14 border-ok-600 text-ok-700">
-                  <CheckCheck /> Zbývající ({counts.pending}) v pořádku
+                  <CheckCheck /> Zbývající ({counts.pending}) {tpl.equipment.texts.bulkOk}
                 </Button>
               )}
             </div>
@@ -237,6 +238,7 @@ export function ProtocolWizard(props: WizardProps) {
 
         {step === 3 && (
           <SignStep
+            parties={tpl.parties}
             protocolId={props.protocol.id}
             orgId={props.orgId}
             technician={props.technician}
@@ -261,7 +263,7 @@ export function ProtocolWizard(props: WizardProps) {
               </Button>
             )}
             <Button className="h-14 flex-1 text-lg" onClick={() => go(step + 1)}>
-              {step === 0 ? "Pokračovat" : step === 1 ? "Pokračovat ke kontrole" : "Pokračovat k podpisu"}
+              {step === 0 ? "Pokračovat" : step === 1 ? "Pokračovat ke shrnutí" : "Pokračovat k podpisu"}
             </Button>
           </div>
         </div>
@@ -278,7 +280,7 @@ export function ProtocolWizard(props: WizardProps) {
           onChange={(patch) => st.updateItem(current.id, patch)}
           onClose={() => setOpenItem(null)}
           onDelete={() => {
-            if (window.confirm("Odebrat přístroj z tohoto protokolu?")) {
+            if (window.confirm(`Odebrat „${itemLabel(tpl, current.data, st.items.indexOf(current))}“ z protokolu?`)) {
               st.removeItem(current.id);
               setOpenItem(null);
             }
@@ -291,7 +293,7 @@ export function ProtocolWizard(props: WizardProps) {
       {confirmAllOk && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-black/40 sm:place-items-center" role="dialog" aria-modal="true">
           <div className="pb-safe w-full rounded-t-3xl bg-white p-6 sm:max-w-md sm:rounded-3xl">
-            <p className="text-lg font-bold text-primary-900">Označit {counts.pending} zbývajících přístrojů jako v pořádku?</p>
+            <p className="text-lg font-bold text-primary-900">Označit zbývající ({counts.pending}) jako „{tpl.equipment?.texts.bulkOk}“?</p>
             <p className="mt-1 text-muted-foreground">Potvrzujete, že jste je zkontrolovali a jsou bez závad.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => setConfirmAllOk(false)}>Zrušit</Button>
@@ -301,7 +303,7 @@ export function ProtocolWizard(props: WizardProps) {
                   setConfirmAllOk(false);
                 }}
               >
-                <Check /> Ano, v pořádku
+                <Check /> Ano, označit
               </Button>
             </div>
           </div>
@@ -359,7 +361,7 @@ function ReviewStep({
         }
         return { data, ai_meta };
       });
-      setMsg({ tone: "ok", text: "AI navrhla závěr a doporučení. Přečtěte si je a případně upravte." });
+      setMsg({ tone: "ok", text: "AI navrhla texty. Přečtěte si je a případně upravte; žlutá pole potvrďte." });
     } catch (e) {
       setMsg({ tone: "danger", text: e instanceof Error && e.message ? e.message : "Návrh se nepovedl. Vyplňte prosím ručně." });
     } finally {
@@ -369,7 +371,7 @@ function ReviewStep({
 
   return (
     <section className="space-y-5">
-      <h2 className="text-xl font-extrabold text-primary-900">Kontrola a závěr</h2>
+      <h2 className="text-xl font-extrabold text-primary-900">Shrnutí a závěr</h2>
       {tpl.equipment && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
@@ -391,7 +393,7 @@ function ReviewStep({
           <ul className="space-y-2 text-sm">
             {defects.map(({ it, idx, d }, k) => (
               <li key={k} className="border-l-4 border-accent-500 pl-3">
-                <b>Č. {String(it.data.inventarni_cislo || idx + 1)}</b> ({String(it.data.umisteni ?? "")}): {d.description || d.label}
+                <b>{itemLabel(tpl, it.data, idx)}</b>{it.data.umisteni && !tpl.equipment?.texts.item.includes("{umisteni}") ? ` (${String(it.data.umisteni)})` : ""}: {d.description || d.label}
                 {d.measure && <span className="block text-muted-foreground">Opatření: {d.measure}</span>}
               </li>
             ))}
@@ -399,43 +401,52 @@ function ReviewStep({
         </div>
       )}
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-primary-900">Závěr protokolu</h3>
-          {canUseAi && (
-            <Button variant="primary" size="sm" onClick={fillAi} disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" /> : <Sparkles />} {busy ? "AI připravuje návrh…" : "Navrhnout pomocí AI"}
-            </Button>
-          )}
+      {canUseAi && (
+        <div className="rounded-2xl bg-primary-50 p-4">
+          <p className="mb-3 text-sm text-primary-900">
+            AI navrhne texty (závěr, doporučení…) z výsledků, závad a poznámek. Vy je pak jen zkontrolujete.
+          </p>
+          <Button variant="primary" onClick={fillAi} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <Sparkles />} {busy ? "AI připravuje návrh…" : "Navrhnout pomocí AI"}
+          </Button>
         </div>
-        {msg && <Alert tone={msg.tone} className="mb-4">{msg.text}</Alert>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {tpl.sections.flatMap((s) => s.fields).map((f) => (
-            <FieldInput
-              key={f.key}
-              field={f}
-              value={st.fields.data[f.key]}
-              meta={st.fields.ai_meta[f.key]}
-              onChange={(v) =>
-                st.updateFields((p) => ({
-                  data: { ...p.data, [f.key]: v },
-                  ai_meta: p.ai_meta[f.key] ? { ...p.ai_meta, [f.key]: { ...p.ai_meta[f.key], confirmed: true } } : p.ai_meta,
-                }))
-              }
-              onConfirm={() => st.updateFields((p) => ({ ai_meta: { ...p.ai_meta, [f.key]: { ...p.ai_meta[f.key], confirmed: true } } }))}
-            />
-          ))}
+      )}
+      {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+
+      {tpl.sections.map((sec) => (
+        <div key={sec.key} className="rounded-2xl bg-white p-4 shadow-sm">
+          <h3 className="font-bold text-primary-900">{sec.title}</h3>
+          {sec.description && <p className="mt-1 text-sm text-muted-foreground">{sec.description}</p>}
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {sec.fields.map((f) => (
+                <FieldInput
+                  key={f.key}
+                  field={f}
+                  value={st.fields.data[f.key]}
+                  meta={st.fields.ai_meta[f.key]}
+                  onChange={(v) =>
+                    st.updateFields((p) => ({
+                      data: { ...p.data, [f.key]: v },
+                      ai_meta: p.ai_meta[f.key] ? { ...p.ai_meta, [f.key]: { ...p.ai_meta[f.key], confirmed: true } } : p.ai_meta,
+                    }))
+                  }
+                  onConfirm={() => st.updateFields((p) => ({ ai_meta: { ...p.ai_meta, [f.key]: { ...p.ai_meta[f.key], confirmed: true } } }))}
+                />
+            ))}
+          </div>
         </div>
-      </div>
+      ))}
 
       <div className="grid gap-4 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
+        {tpl.nextDue.months !== null && (
         <div>
           <Label htmlFor="next_due_date">Termín příští kontroly</Label>
           <Input id="next_due_date" type="date" value={st.fields.next_due_date ?? ""} onChange={(e) => st.updateFields({ next_due_date: e.target.value || null })} />
           <p className="mt-1 text-sm text-muted-foreground">Klientovi i vám včas připomeneme.</p>
         </div>
+        )}
         <div>
-          <Label htmlFor="inspection_date2">Datum kontroly</Label>
+          <Label htmlFor="inspection_date2">{tpl.dateLabel}</Label>
           <Input id="inspection_date2" type="date" value={st.fields.inspection_date} onChange={(e) => st.updateFields({ inspection_date: e.target.value })} />
         </div>
       </div>

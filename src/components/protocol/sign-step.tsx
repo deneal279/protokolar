@@ -21,6 +21,7 @@ export interface SignatureView {
 type Role = SignatureView["role"];
 
 export function SignStep(props: {
+  parties: { technician: string; customer: string; customerAbsentAllowed: boolean };
   protocolId: string;
   orgId: string;
   technician: { name: string; certificate: string | null; signaturePath: string | null; signatureUrl: string | null };
@@ -86,7 +87,7 @@ export function SignStep(props: {
       await props.flush();
       if (drafts.technician) await storeBlob("technician", drafts.technician, props.technician.name);
       if (!props.customerAbsent && drafts.customer) {
-        if (!customerName.trim()) throw new Error("Doplňte prosím jméno zákazníka, který podepisuje.");
+        if (!customerName.trim()) throw new Error("Doplňte prosím jméno toho, kdo podepisuje.");
         await storeBlob("customer", drafts.customer, customerName.trim());
       }
       const res = await signProtocolAction(props.protocolId);
@@ -112,7 +113,7 @@ export function SignStep(props: {
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="font-bold text-primary-900">Technik: {props.technician.name}</h3>
+          <h3 className="font-bold text-primary-900">{props.parties.technician}: {props.technician.name}</h3>
           {sigs.technician && (
             <Button variant="ghost" size="sm" onClick={() => clear("technician")}><RotateCcw /> Znovu</Button>
           )}
@@ -137,7 +138,7 @@ export function SignStep(props: {
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="font-bold text-primary-900">Zákazník</h3>
+          <h3 className="font-bold text-primary-900">{props.parties.customer}</h3>
           {sigs.customer && !props.customerAbsent && (
             <Button variant="ghost" size="sm" onClick={() => clear("customer")}><RotateCcw /> Znovu</Button>
           )}
@@ -145,7 +146,7 @@ export function SignStep(props: {
         {props.customerAbsent ? (
           <div>
             <Alert tone="warn" className="mb-3">
-              <span className="flex items-center gap-2 font-semibold"><UserX className="size-4" /> Zákazník u podpisu není.</span>
+              <span className="flex items-center gap-2 font-semibold"><UserX className="size-4" /> {props.parties.customer} u podpisu není.</span>
               Protokol mu pošlete e-mailem; v PDF bude uvedeno proč chybí podpis.
             </Alert>
             <Label htmlFor="absent_note">Důvod (objeví se v protokolu)</Label>
@@ -156,7 +157,7 @@ export function SignStep(props: {
               value={props.customerAbsentNote ?? ""}
               onChange={(e) => props.onAbsentChange(true, e.target.value)}
             />
-            <Button variant="link" className="mt-2" onClick={() => props.onAbsentChange(false, null)}>Zákazník je přítomen</Button>
+            <Button variant="link" className="mt-2" onClick={() => props.onAbsentChange(false, null)}>{props.parties.customer} je přítomen(a)</Button>
           </div>
         ) : sigs.customer ? (
           <>
@@ -168,9 +169,11 @@ export function SignStep(props: {
             <Label htmlFor="customer_name">Jméno podepisujícího</Label>
             <Input id="customer_name" className="mb-3" placeholder={props.defaultCustomerName ? `Např. jednatel ${props.defaultCustomerName}` : "Jméno a příjmení"} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
             <SignaturePad onChange={(b) => setDrafts((d) => ({ ...d, customer: b }))} />
-            <Button variant="link" className="mt-2" onClick={() => props.onAbsentChange(true, "Zákazník nebyl při kontrole přítomen.")}>
-              Zákazník není přítomen
-            </Button>
+            {props.parties.customerAbsentAllowed && (
+              <Button variant="link" className="mt-2" onClick={() => props.onAbsentChange(true, `${props.parties.customer} nebyl(a) přítomen(a).`)}>
+                {props.parties.customer} není přítomen(a)
+              </Button>
+            )}
           </>
         )}
       </div>

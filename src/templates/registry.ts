@@ -48,7 +48,7 @@ export const TEMPLATES: Record<TemplateSlug, TemplateMeta> = {
     icon: "Flame",
     defaultIntervalMonths: 36,
     order: 2,
-    available: false,
+    available: true,
   },
   kominici: {
     slug: "kominici",
@@ -58,7 +58,7 @@ export const TEMPLATES: Record<TemplateSlug, TemplateMeta> = {
     icon: "Factory",
     defaultIntervalMonths: 12,
     order: 3,
-    available: false,
+    available: true,
   },
   "predavaci-protokoly": {
     slug: "predavaci-protokoly",
@@ -68,7 +68,7 @@ export const TEMPLATES: Record<TemplateSlug, TemplateMeta> = {
     icon: "KeyRound",
     defaultIntervalMonths: null,
     order: 4,
-    available: false,
+    available: true,
   },
   "prejimky-nemovitosti": {
     slug: "prejimky-nemovitosti",
@@ -78,7 +78,7 @@ export const TEMPLATES: Record<TemplateSlug, TemplateMeta> = {
     icon: "SearchCheck",
     defaultIntervalMonths: null,
     order: 5,
-    available: false,
+    available: true,
   },
 };
 

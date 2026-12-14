@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronLeft, Loader2, Sparkles, Trash2 } from "lucide-react";
 import type { TemplateConfig } from "@/templates/types";
 import type { Defect, FieldMeta, ItemResult, ProtocolItem } from "@/lib/protocol/types";
-import { equipmentTitle } from "@/lib/protocol/summary";
+import { equipmentTitle, itemLabel } from "@/lib/protocol/summary";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -32,7 +32,12 @@ export function ResultButtons({
   compact?: boolean;
 }) {
   return (
-    <div className={cn("grid grid-cols-4 gap-1.5", compact && "gap-1")} role="radiogroup" aria-label="Výsledek kontroly">
+    <div
+      className={cn("grid gap-1.5", compact && "gap-1")}
+      style={{ gridTemplateColumns: `repeat(${tpl.equipment!.results.length}, minmax(0, 1fr))` }}
+      role="radiogroup"
+      aria-label="Výsledek"
+    >
       {tpl.equipment!.results.map((r) => (
         <button
           key={r.value}
@@ -74,16 +79,16 @@ export function ItemEditor({
   onChange: (patch: Partial<ProtocolItem> | ((i: ProtocolItem) => Partial<ProtocolItem>)) => void;
   onClose: () => void;
   onDelete: () => void;
-  onUploadPhotos: (files: File[], kind: "label" | "defect") => Promise<PhotoView[]>;
+  onUploadPhotos: (files: File[], kind: "label" | "defect" | "general") => Promise<PhotoView[]>;
   onDeletePhoto: (id: string) => void;
   protocolId: string;
   canUseAi: boolean;
 }) {
   const eq = tpl.equipment!;
-  const [busy, setBusy] = useState<null | "label-upload" | "label-ai" | "defect-upload" | `defect-ai-${number}`>(null);
+  const [busy, setBusy] = useState<null | "label-upload" | "label-ai" | "defect-upload" | "general-upload" | `defect-ai-${number}`>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "warn" | "danger"; text: string } | null>(null);
   const labelPhotos = photos.filter((p) => p.kind === "label");
-  const defectPhotos = photos.filter((p) => p.kind !== "label");
+  const defectPhotos = photos.filter((p) => p.kind === "defect");
 
   function setField(key: string, v: unknown) {
     onChange((i) => ({
@@ -187,25 +192,27 @@ export function ItemEditor({
     }
   }
 
-  const n = (item.data.inventarni_cislo as string) || String(index + 1);
+  const label = itemLabel(tpl, item.data, index);
+  const generalPhotos = photos.filter((p) => p.kind === "general");
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-muted" role="dialog" aria-modal="true" aria-label={`Přístroj č. ${n}`}>
+    <div className="fixed inset-0 z-50 flex flex-col bg-muted" role="dialog" aria-modal="true" aria-label={label}>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-white px-2">
         <Button variant="ghost" size="icon" onClick={onClose} aria-label="Zpět na seznam">
           <ChevronLeft className="size-7!" />
         </Button>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold text-primary-900">Přístroj č. {n}</p>
+          <p className="truncate font-bold text-primary-900">{label}</p>
           <p className="truncate text-sm text-muted-foreground">{equipmentTitle(tpl, item.data)}</p>
         </div>
       </header>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-4 py-5 pb-32">
         {/* Štítek + AI */}
+        {eq.labelPhoto && (
         <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-          <h3 className="font-bold text-primary-900">Typový štítek</h3>
-          <p className="text-sm text-muted-foreground">Vyfoťte štítek – AI přečte výrobce, typ, náplň, výrobní číslo a rok výroby.</p>
+          <h3 className="font-bold text-primary-900">{eq.labelPhoto.title}</h3>
+          <p className="text-sm text-muted-foreground">{eq.labelPhoto.hint}</p>
           <div className="flex flex-wrap gap-2">
             <PhotoButton
               onFiles={labelPhoto}
@@ -227,12 +234,35 @@ export function ItemEditor({
           <PhotoStrip photos={labelPhotos} onDelete={onDeletePhoto} />
           {!canUseAi && <p className="text-sm text-muted-foreground">AI je v režimu jen pro čtení vypnutá.</p>}
         </section>
+        )}
+
+        {eq.generalPhotos && (
+          <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+            <h3 className="font-bold text-primary-900">{eq.generalPhotos.title}</h3>
+            <p className="text-sm text-muted-foreground">{eq.generalPhotos.hint}</p>
+            <PhotoButton
+              label="Přidat fotky"
+              busy={busy === "general-upload"}
+              onFiles={async (files) => {
+                setBusy("general-upload");
+                try {
+                  await onUploadPhotos(files, "general");
+                } catch {
+                  setMsg({ tone: "danger", text: "Fotku se nepodařilo nahrát. Zkusím to znovu, až bude signál." });
+                } finally {
+                  setBusy(null);
+                }
+              }}
+            />
+            <PhotoStrip photos={generalPhotos} onDelete={onDeletePhoto} />
+          </section>
+        )}
 
         {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
 
         {/* Výsledek */}
         <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-          <h3 className="font-bold text-primary-900">Výsledek kontroly</h3>
+          <h3 className="font-bold text-primary-900">Výsledek</h3>
           <ResultButtons
             tpl={tpl}
             value={item.result}
@@ -327,7 +357,7 @@ export function ItemEditor({
 
         {/* Údaje přístroje */}
         <section className="rounded-2xl bg-white p-4 shadow-sm">
-          <h3 className="mb-3 font-bold text-primary-900">Údaje přístroje</h3>
+          <h3 className="mb-3 font-bold text-primary-900">{eq.texts.dataTitle}</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             {eq.fields.map((f) => (
               <FieldInput
@@ -352,7 +382,7 @@ export function ItemEditor({
         </section>
 
         <Button type="button" variant="ghost" className="text-danger-700" onClick={onDelete}>
-          <Trash2 /> Odebrat přístroj z protokolu
+          <Trash2 /> Odebrat z protokolu
         </Button>
       </div>
 

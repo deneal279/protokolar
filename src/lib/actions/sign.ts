@@ -30,13 +30,14 @@ export async function signProtocolAction(id: string): Promise<Result> {
   const { data: items } = await supabase.from("protocol_items").select("*").eq("protocol_id", id).order("position");
   const problems = validateProtocol(tpl, protocol, (items ?? []) as ProtocolItem[]);
   const { data: sigs } = await supabase.from("signatures").select("role").eq("protocol_id", id);
-  if (!sigs?.some((s) => s.role === "technician")) problems.push({ step: "sign", message: "Chybí podpis technika." });
-  if (!protocol.customer_absent && !sigs?.some((s) => s.role === "customer"))
-    problems.push({ step: "sign", message: "Chybí podpis zákazníka (nebo zaškrtněte, že nebyl přítomen)." });
+  if (!sigs?.some((s) => s.role === "technician")) problems.push({ step: "sign", message: `Chybí podpis: ${tpl.parties.technician}.` });
+  const absentOk = protocol.customer_absent && tpl.parties.customerAbsentAllowed;
+  if (!absentOk && !sigs?.some((s) => s.role === "customer"))
+    problems.push({ step: "sign", message: `Chybí podpis: ${tpl.parties.customer}.` });
   if (problems.length) return { ok: false, error: "Protokol ještě není kompletní.", problems: problems.map((p) => p.message) };
 
   // Evidence zařízení u objektu (příště se předvyplní)
-  if (tpl.mode === "equipment" && protocol.site_id) {
+  if (tpl.equipment && protocol.site_id) {
     for (const it of (items ?? []) as ProtocolItem[]) {
       const { inventarni_cislo, umisteni, ...rest } = it.data as Record<string, unknown>;
       const row = {

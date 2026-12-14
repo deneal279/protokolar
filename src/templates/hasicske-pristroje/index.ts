@@ -12,10 +12,27 @@ const config: TemplateConfig = {
   meta: TEMPLATES["hasicske-pristroje"],
   mode: "equipment",
   certificateLabel: "Číslo osvědčení / oprávnění technika PO",
+  dateLabel: "Datum kontroly",
+  clientLabel: "Provozovatel",
+  parties: { technician: "Technik", customer: "Zástupce provozovatele", customerAbsentAllowed: true },
 
   equipment: {
     singular: "hasicí přístroj",
     plural: "hasicí přístroje",
+    texts: {
+      item: "Přístroj č. {n}",
+      step: "Přístroje",
+      add: "Přidat přístroj",
+      dataTitle: "Údaje přístroje",
+      tableTitle: "Seznam kontrolovaných přístrojů",
+      emptyHint: "Přidejte první přístroj a vyfoťte jeho štítek. Příště se seznam předvyplní.",
+      bulkOk: "v pořádku",
+    },
+    conclusion: {
+      allOk: "Všechny kontrolované hasicí přístroje ({ok} ks) jsou provozuschopné.",
+      withDefects: "Provozuschopných: {ok} ks. Neprovozuschopné nebo chybějící: {bad} ks – {list}.",
+    },
+    labelPhoto: { title: "Typový štítek", hint: "Vyfoťte štítek – AI přečte výrobce, typ, náplň, výrobní číslo a rok výroby." },
     titleFields: ["druh", "typ", "napln"],
     fields: [
       { key: "inventarni_cislo", label: "Poř. / inv. číslo", type: "text", half: true, inTable: true, aiFillable: false },

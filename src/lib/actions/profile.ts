@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getAppContext } from "@/lib/session";
+import { TEMPLATE_SLUGS } from "@/templates/registry";
 
 /** Uloží podpis technika do profilu (pro další protokoly). */
 export async function saveMySignatureAction(sourcePath: string) {
@@ -28,16 +29,19 @@ const profileSchema = z.object({
   full_name: z.string().trim().min(2, "Vyplňte jméno a příjmení.").max(120),
   phone: z.string().trim().max(40).optional(),
   certificate_number: z.string().trim().max(120).optional(),
-  cert_hasicske: z.string().trim().max(120).optional(),
 });
 
 export async function updateProfileAction(_prev: unknown, fd: FormData) {
   const parsed = profileSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { supabase, user, profile } = await getAppContext();
+  // Osvědčení podle oboru: pole cert:<šablona>
   const certificates = { ...(profile?.certificates ?? {}) } as Record<string, string>;
-  if (parsed.data.cert_hasicske) certificates["hasicske-pristroje"] = parsed.data.cert_hasicske;
-  else delete certificates["hasicske-pristroje"];
+  for (const slug of TEMPLATE_SLUGS) {
+    const v = String(fd.get(`cert:${slug}`) ?? "").trim().slice(0, 120);
+    if (v) certificates[slug] = v;
+    else delete certificates[slug];
+  }
   const { error } = await supabase
     .from("profiles")
     .update({

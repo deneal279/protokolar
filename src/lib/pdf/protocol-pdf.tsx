@@ -3,7 +3,8 @@ import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/
 import { APP } from "@/config/app";
 import type { TemplateConfig } from "@/templates/types";
 import type { Defect, ProtocolItem, ProtocolSnapshot } from "@/lib/protocol/types";
-import { countResults, equipmentTitle } from "@/lib/protocol/summary";
+import { countResults, itemLabel, resultsSummary } from "@/lib/protocol/summary";
+import type { FieldDef } from "@/templates/types";
 
 const FONT_DIR = path.join(process.cwd(), "src/lib/pdf/fonts");
 Font.register({
@@ -49,7 +50,7 @@ export function ProtocolPdf(input: PdfInput) {
   const defects: { n: string; where: string; d: Defect }[] = [];
   input.items.forEach((it, i) =>
     ((it.defects ?? []) as Defect[]).forEach((d) =>
-      defects.push({ n: String(it.data?.inventarni_cislo || i + 1), where: String(it.data?.umisteni ?? ""), d }),
+      defects.push({ n: itemLabel(tpl, it.data, i), where: tpl.equipment?.texts.item.includes("{umisteni}") ? "" : String(it.data?.umisteni ?? ""), d }),
     ),
   );
   const resultLabel = (r: string | null) => eq?.results.find((x) => x.value === r)?.label ?? "–";
@@ -57,8 +58,7 @@ export function ProtocolPdf(input: PdfInput) {
     r === "ok" ? "#166534" : r === "defect" ? "#a16207" : r === "retired" ? "#b91c1c" : "#556070";
   const addr = (p?: { street?: string | null; city?: string | null; zip?: string | null } | null) =>
     p ? [p.street, [p.zip, p.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
-  const textFields = tpl.sections.flatMap((sec) => sec.fields.map((f) => ({ sec, f })));
-
+  
   return (
     <Document title={`${tpl.pdf.title} ${input.number}`} author={s.company.name} creator={APP.name} language="cs">
       <Page size="A4" style={st.page} wrap>
@@ -79,9 +79,9 @@ export function ProtocolPdf(input: PdfInput) {
             </View>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={st.small}>Číslo dokladu</Text>
+            <Text style={st.small}>Číslo protokolu</Text>
             <Text style={st.number}>{input.number}{input.version > 1 ? ` (oprava v${input.version})` : ""}</Text>
-            <Text style={st.small}>Datum kontroly: {fmt(input.inspectionDate)}</Text>
+            <Text style={st.small}>{tpl.dateLabel}: {fmt(input.inspectionDate)}</Text>
           </View>
         </View>
 
@@ -93,19 +93,19 @@ export function ProtocolPdf(input: PdfInput) {
         {/* Strany */}
         <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
           <View style={st.box}>
-            <Text style={st.boxLabel}>Provozovatel</Text>
+            <Text style={st.boxLabel}>{tpl.clientLabel}</Text>
             <Text style={st.bold}>{s.client?.name ?? "–"}</Text>
             <Text>{addr(s.client)}</Text>
             {s.client?.ico && <Text>IČO {s.client.ico}</Text>}
             {s.client?.contact_person && <Text>Kontakt: {s.client.contact_person}</Text>}
           </View>
           <View style={st.box}>
-            <Text style={st.boxLabel}>Kontrolovaný objekt</Text>
+            <Text style={st.boxLabel}>Objekt</Text>
             <Text style={st.bold}>{s.site?.name ?? "–"}</Text>
             <Text>{addr(s.site)}</Text>
           </View>
           <View style={st.box}>
-            <Text style={st.boxLabel}>Kontrolu provedl</Text>
+            <Text style={st.boxLabel}>{tpl.parties.technician}</Text>
             <Text style={st.bold}>{s.technician.name}</Text>
             <Text>{tpl.certificateLabel}:</Text>
             <Text style={st.bold}>{s.technician.certificate || "–"}</Text>
@@ -115,7 +115,7 @@ export function ProtocolPdf(input: PdfInput) {
         {/* Tabulka zařízení */}
         {eq && (
           <>
-            <Text style={st.h2}>Seznam kontrolovaných přístrojů</Text>
+            <Text style={st.h2}>{eq.texts.tableTitle}</Text>
             <View style={st.table}>
               <View style={[st.tr, st.th]}>
                 <Text style={[st.td, { width: 22 }]}>Č.</Text>
@@ -133,7 +133,7 @@ export function ProtocolPdf(input: PdfInput) {
                     .filter((f) => f.key !== "inventarni_cislo")
                     .map((f) => (
                       <Text key={f.key} style={[st.td, { flex: f.key === "umisteni" ? 2.2 : 1 }]}>
-                        {String(it.data?.[f.key] ?? "")}
+                        {isEmpty(it.data?.[f.key]) ? "" : f.type === "select" ? f.options?.find((o) => o.value === it.data?.[f.key])?.label ?? String(it.data?.[f.key]) : `${String(it.data?.[f.key])}${f.unit ? ` ${f.unit}` : ""}`}
                       </Text>
                     ))}
                   <Text style={[st.td, { width: 58, color: resultColor(it.result), fontWeight: 700 }]}>{resultLabel(it.result)}</Text>
@@ -141,7 +141,7 @@ export function ProtocolPdf(input: PdfInput) {
               ))}
             </View>
             <Text style={[st.small, { marginTop: 4 }]}>
-              Celkem {counts.total} ks · v pořádku {counts.ok} · se závadou {counts.defect} · vyřazeno {counts.retired} · nenalezeno {counts.missing}
+              Celkem {counts.total} · {resultsSummary(tpl, input.items)}
             </Text>
           </>
         )}
@@ -153,7 +153,7 @@ export function ProtocolPdf(input: PdfInput) {
             {defects.map(({ n, where, d }, i) => (
               <View key={i} style={st.defect} wrap={false}>
                 <Text style={st.bold}>
-                  Přístroj č. {n}{where ? ` (${where})` : ""}: {d.label}
+                  {n}{where ? ` (${where})` : ""}: {d.label}
                 </Text>
                 {d.description ? <Text>{d.description}</Text> : null}
                 {d.measure ? <Text>Opatření: {d.measure}{d.deadline ? ` – termín ${fmt(d.deadline)}` : ""}</Text> : null}
@@ -162,22 +162,40 @@ export function ProtocolPdf(input: PdfInput) {
           </View>
         )}
 
-        {/* Pole šablony (závěr, doporučení…) */}
-        {textFields.map(({ f }) => {
-          const v = input.data?.[f.key];
-          if (v === null || v === undefined || v === "") return null;
-          const val = f.type === "select" ? f.options?.find((o) => o.value === v)?.label ?? String(v) : f.type === "date" ? fmt(String(v)) : f.type === "checkbox" ? (v ? "Ano" : "Ne") : String(v);
+        {/* Pole šablony po sekcích (údaje, měřidla, závěr…) */}
+        {tpl.sections.map((sec) => {
+          const filled = sec.fields.filter((f) => !isEmpty(input.data?.[f.key]));
+          if (!filled.length) return null;
+          const short = filled.filter((f) => f.type !== "textarea");
+          const long = filled.filter((f) => f.type === "textarea");
           return (
-            <View key={f.key} style={{ marginTop: 8 }} wrap={false}>
-              <Text style={st.h3}>{f.label}</Text>
-              <Text>{val}{f.unit ? ` ${f.unit}` : ""}</Text>
+            <View key={sec.key}>
+              {tpl.sections.length > 1 && <Text style={st.h2}>{sec.title}</Text>}
+              {short.length > 0 && (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", marginTop: 4 }}>
+                  {short.map((f) => (
+                    <View key={f.key} style={{ width: "50%", flexDirection: "row", paddingVertical: 2, paddingRight: 8 }} wrap={false}>
+                      <Text style={{ width: "48%", color: "#5b6778" }}>{f.label}</Text>
+                      <Text style={[st.bold, { width: "52%" }]}>{fieldValue(f, input.data?.[f.key])}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              {long.map((f) => (
+                <View key={f.key} style={{ marginTop: 8 }} wrap={false}>
+                  <Text style={st.h3}>{f.label}</Text>
+                  <Text>{fieldValue(f, input.data?.[f.key])}</Text>
+                </View>
+              ))}
             </View>
           );
         })}
 
-        <View style={st.due} wrap={false}>
-          <Text style={st.bold}>Termín příští kontroly: {fmt(input.nextDueDate)}</Text>
-        </View>
+        {tpl.nextDue.months !== null && input.nextDueDate && (
+          <View style={st.due} wrap={false}>
+            <Text style={st.bold}>Termín příští kontroly: {fmt(input.nextDueDate)}</Text>
+          </View>
+        )}
 
         {/* Podpisy */}
         <View wrap={false} style={{ marginTop: 14 }}>
@@ -190,14 +208,14 @@ export function ProtocolPdf(input: PdfInput) {
                   <View style={st.sigArea}>
                     {sig?.image ? <Image src={sig.image} style={st.sigImg} /> : null}
                     {role === "customer" && input.customerAbsent ? (
-                      <Text style={st.small}>Zástupce provozovatele nebyl přítomen.{input.customerAbsentNote ? ` ${input.customerAbsentNote}` : ""}</Text>
+                      <Text style={st.small}>{tpl.parties.customer} nebyl(a) přítomen(a).{input.customerAbsentNote ? ` ${input.customerAbsentNote}` : ""}</Text>
                     ) : null}
                   </View>
                   <Text style={st.bold}>
                     {role === "technician" ? s.technician.name : sig?.name || (input.customerAbsent ? "–" : "")}
                   </Text>
                   <Text style={st.small}>
-                    {role === "technician" ? "Technik" : "Zástupce provozovatele"}
+                    {role === "technician" ? tpl.parties.technician : tpl.parties.customer}
                     {sig ? ` · ${fmt(sig.signedAt)}` : ""}
                   </Text>
                 </View>
@@ -215,7 +233,7 @@ export function ProtocolPdf(input: PdfInput) {
                 const idx = input.items.findIndex((x) => x.id === ph.itemId);
                 const it = idx >= 0 ? input.items[idx] : null;
                 const label = it
-                  ? `Přístroj č. ${it.data?.inventarni_cislo || idx + 1}${it.data?.umisteni ? `, ${it.data.umisteni}` : ""} – ${equipmentTitle(tpl, it.data)}`
+                  ? `${itemLabel(tpl, it.data, idx)}${it.data?.umisteni && !tpl.equipment?.texts.item.includes("{umisteni}") ? `, ${it.data.umisteni}` : ""}`
                   : "";
                 return (
                   <View key={i} style={{ width: "31.5%" }} wrap={false}>
@@ -231,6 +249,20 @@ export function ProtocolPdf(input: PdfInput) {
       </Page>
     </Document>
   );
+}
+
+const isEmpty = (v: unknown) => v === null || v === undefined || v === "" || v === false;
+
+function fieldValue(f: FieldDef, v: unknown) {
+  const val =
+    f.type === "select"
+      ? f.options?.find((o) => o.value === v)?.label ?? String(v)
+      : f.type === "date"
+        ? fmt(String(v))
+        : f.type === "checkbox"
+          ? v ? "Ano" : "Ne"
+          : String(v);
+  return `${val}${f.unit ? ` ${f.unit}` : ""}`;
 }
 
 function styles(color: string) {

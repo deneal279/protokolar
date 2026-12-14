@@ -10,7 +10,13 @@ import { setMySignaturePathAction, updateProfileAction } from "@/lib/actions/pro
 import { SignaturePad } from "@/components/protocol/signature-pad";
 import { uploadFile } from "@/components/protocol/photo-utils";
 
-export function ProfileForm({ initial }: { initial: { full_name: string; phone: string; certificate_number: string; cert_hasicske: string } }) {
+export function ProfileForm({
+  initial,
+  certs,
+}: {
+  initial: { full_name: string; phone: string; certificate_number: string };
+  certs: { slug: string; name: string; label: string; value: string }[];
+}) {
   const [state, action] = useActionState(updateProfileAction, undefined);
   return (
     <form action={action} className="space-y-4">
@@ -20,9 +26,11 @@ export function ProfileForm({ initial }: { initial: { full_name: string; phone: 
       <Field label="Telefon" htmlFor="phone">
         <Input id="phone" name="phone" type="tel" defaultValue={initial.phone} autoComplete="tel" />
       </Field>
-      <Field label="Osvědčení / oprávnění – hasicí přístroje" htmlFor="cert_hasicske" hint="Číslo osvědčení odborně způsobilé osoby. Vytiskne se v protokolu.">
-        <Input id="cert_hasicske" name="cert_hasicske" defaultValue={initial.cert_hasicske} />
-      </Field>
+      {certs.map((c) => (
+        <Field key={c.slug} label={`${c.name}: ${c.label}`} htmlFor={`cert-${c.slug}`} hint="Vytiskne se v protokolu tohoto oboru.">
+          <Input id={`cert-${c.slug}`} name={`cert:${c.slug}`} defaultValue={c.value} />
+        </Field>
+      ))}
       <Field label="Jiné osvědčení (obecné)" htmlFor="certificate_number" hint="Použije se u oborů, kde výše nic nevyplníte.">
         <Input id="certificate_number" name="certificate_number" defaultValue={initial.certificate_number} />
       </Field>

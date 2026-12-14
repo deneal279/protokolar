@@ -1,5 +1,6 @@
 import type { TemplateConfig } from "@/templates/types";
 import type { FieldMeta, ProtocolItem } from "./types";
+import { itemLabel } from "./summary";
 
 export interface Problem {
   step: "items" | "review" | "sign";
@@ -18,21 +19,21 @@ export function validateProtocol(
 ): Problem[] {
   const problems: Problem[] = [];
 
-  if (tpl.mode === "equipment" && tpl.equipment) {
-    if (!items.length) problems.push({ step: "items", message: `Přidejte aspoň jeden ${tpl.equipment.singular}.` });
+  if (tpl.equipment) {
+    if (!items.length) problems.push({ step: "items", message: `${tpl.equipment.texts.add}: seznam je zatím prázdný.` });
     items.forEach((it, idx) => {
-      const n = (it.data?.inventarni_cislo as string) || String(idx + 1);
-      if (!it.result) problems.push({ step: "items", itemId: it.id, message: `Přístroj č. ${n}: chybí výsledek kontroly.` });
+      const n = itemLabel(tpl, it.data, idx);
+      if (!it.result) problems.push({ step: "items", itemId: it.id, message: `${n}: chybí výsledek kontroly.` });
       if (it.result === "missing") return; // nenalezený přístroj nemusí mít vyplněné údaje
       for (const f of tpl.equipment!.fields) {
         if (f.required && empty(it.data?.[f.key]))
-          problems.push({ step: "items", itemId: it.id, field: f.key, message: `Přístroj č. ${n}: vyplňte „${f.label}“.` });
+          problems.push({ step: "items", itemId: it.id, field: f.key, message: `${n}: vyplňte „${f.label}“.` });
         const m = it.ai_meta?.[f.key];
         if (m && m.confidence === "low" && !m.confirmed && !empty(it.data?.[f.key]))
-          problems.push({ step: "items", itemId: it.id, field: f.key, message: `Přístroj č. ${n}: potvrďte „${f.label}“ (žluté pole).` });
+          problems.push({ step: "items", itemId: it.id, field: f.key, message: `${n}: potvrďte „${f.label}“ (žluté pole).` });
       }
       if (it.result === "defect" && !(it.defects?.length))
-        problems.push({ step: "items", itemId: it.id, message: `Přístroj č. ${n}: popište závadu.` });
+        problems.push({ step: "items", itemId: it.id, message: `${n}: popište závadu.` });
     });
   }
 

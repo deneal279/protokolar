@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     requireCanCreate(access);
     const input = body.parse(await req.json());
     const tpl = getTemplate(input.template);
-    if (!tpl?.equipment) throw new ApiError(400, "Šablona nepodporuje čtení štítků.");
+    if (!tpl?.equipment || !tpl.ai.label) throw new ApiError(400, "Tato šablona nepodporuje čtení štítků.");
 
     const images = await loadImages(supabase, org.id, input.paths);
     if (!images.length) throw new ApiError(400, "Fotku se nepodařilo načíst. Zkuste ji nahrát znovu.");

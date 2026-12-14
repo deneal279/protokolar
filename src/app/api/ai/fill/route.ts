@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
     const fields = tpl.sections.flatMap((s) => s.fields);
     let data = "";
-    if (tpl.mode === "equipment") {
+    if (tpl.equipment) {
       const { data: items } = await supabase
         .from("protocol_items")
         .select("position, result, data, defects, note")

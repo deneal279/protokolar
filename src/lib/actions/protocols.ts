@@ -43,7 +43,7 @@ export async function startProtocolAction(fd: FormData) {
   if (error || !protocol) redirect("/app/novy?chyba=ulozeni");
 
   // Předvyplnit zařízení z evidence objektu (z minulé kontroly)
-  if (tpl.mode === "equipment") {
+  if (tpl.equipment) {
     const { data: equipment } = await supabase
       .from("equipment")
       .select("id, inventory_no, location, data, position")
@@ -60,6 +60,11 @@ export async function startProtocolAction(fd: FormData) {
           position: i,
           data: { ...(e.data as object), inventarni_cislo: e.inventory_no, umisteni: e.location },
         })),
+      );
+    } else if (tpl.equipment.defaultItems?.length) {
+      // Nový objekt: typické položky šablony (např. místnosti bytu)
+      await supabase.from("protocol_items").insert(
+        tpl.equipment.defaultItems.map((d, i) => ({ org_id: org.id, protocol_id: protocol.id, position: i, data: d })),
       );
     }
   }

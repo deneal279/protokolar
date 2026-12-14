@@ -60,6 +60,33 @@ export interface EquipmentConfig {
   titleFields: string[];
   results: ResultOption[];
   defects: DefectOption[];
+  /** Texty v aplikaci a PDF (např. „Přístroj“ → „Přístroj č. 4“, „Místnost“…). */
+  texts: {
+    /** Označení jedné položky; {n} = pořadí/inv. číslo, {pole} = údaj („Přístroj č. {n}“, „{umisteni}“). */
+    item: string;
+    /** Název kroku průvodce („Přístroje“, „Místnosti“). */
+    step: string;
+    /** Tlačítko přidání („Přidat přístroj“). */
+    add: string;
+    /** Nadpis údajů položky („Údaje přístroje“). */
+    dataTitle: string;
+    /** Nadpis tabulky v PDF. */
+    tableTitle: string;
+    /** Nápověda, když seznam je prázdný. */
+    emptyHint: string;
+    /** Hromadné tlačítko „zbývající v pořádku“ (null = nezobrazovat). */
+    bulkOk: string | null;
+  };
+  /** Pole, které se ukazuje pod názvem položky v seznamu (výchozí „umisteni“). */
+  subtitleField?: string;
+  /** Fotka štítku, ze které AI přečte údaje (chybí = bez štítku). */
+  labelPhoto?: { title: string; hint: string };
+  /** Fotky stavu položky vždy (nejen u závady) – např. místnosti při předání. */
+  generalPhotos?: { title: string; hint: string };
+  /** Položky předvyplněné u nového objektu (např. typické místnosti bytu). */
+  defaultItems?: Record<string, unknown>[];
+  /** Automatický závěr bez AI; {total} {ok} {bad} {list}. */
+  conclusion: { allOk: string; withDefects: string };
 }
 
 export interface TemplateConfig {
@@ -68,6 +95,12 @@ export interface TemplateConfig {
   mode: "equipment" | "sections" | "rooms";
   /** Popis pole s číslem osvědčení technika. */
   certificateLabel: string;
+  /** Popisek data protokolu („Datum kontroly“, „Datum předání“). */
+  dateLabel: string;
+  /** Kdo podepisuje (technik = uživatel aplikace, zákazník = druhá strana). */
+  parties: { technician: string; customer: string; customerAbsentAllowed: boolean };
+  /** Popisek klienta v PDF („Provozovatel“, „Pronajímatel“, „Objednatel“). */
+  clientLabel: string;
   /** Pole protokolu (souhrn, závěr, …) po sekcích. */
   sections: SectionDef[];
   equipment?: EquipmentConfig;

@@ -13,7 +13,7 @@ import type { PhotoView } from "@/components/protocol/photos";
 import type { SignatureView } from "@/components/protocol/sign-step";
 import { createRevisionAction, deleteDraftAction, duplicateProtocolAction } from "@/lib/actions/protocols";
 import { defaultEmailText } from "@/lib/email/protocol-email";
-import { countResults } from "@/lib/protocol/summary";
+import { resultsSummary } from "@/lib/protocol/summary";
 import type { Protocol, ProtocolItem } from "@/lib/protocol/types";
 import { address } from "@/lib/format";
 import { formatDate } from "@/lib/utils";
@@ -100,7 +100,6 @@ export default async function ProtokolPage({ params }: PageProps<"/app/protokoly
     supabase.from("protocols").select("id, number, version, status, signed_at").eq("number", protocol.number).eq("template", protocol.template).order("version"),
     supabase.from("organizations").select("email_settings").eq("id", org.id).single(),
   ]);
-  const counts = countResults(items ?? []);
   const { subject, body } = defaultEmailText(protocol, (orgRow?.email_settings ?? null) as Record<string, string> | null, {
     technik: protocol.snapshot?.technician?.name ?? profile.full_name ?? "",
     firma: org.name,
@@ -148,14 +147,18 @@ export default async function ProtokolPage({ params }: PageProps<"/app/protokoly
             <dl className="grid grid-cols-2 gap-y-2 text-sm">
               <dt className="text-muted-foreground">Objekt</dt>
               <dd>{site ? <Link href={`/app/objekty/${site.id}`} className="underline">{site.name}</Link> : "–"}</dd>
-              <dt className="text-muted-foreground">Datum kontroly</dt>
+              <dt className="text-muted-foreground">{tpl.dateLabel}</dt>
               <dd>{formatDate(protocol.inspection_date)}</dd>
-              <dt className="text-muted-foreground">Příští kontrola</dt>
-              <dd>{protocol.next_due_date ? formatDate(protocol.next_due_date) : "–"}</dd>
+              {tpl.nextDue.months !== null && (
+                <>
+                  <dt className="text-muted-foreground">Příští kontrola</dt>
+                  <dd>{protocol.next_due_date ? formatDate(protocol.next_due_date) : "–"}</dd>
+                </>
+              )}
               {tpl.equipment && (
                 <>
                   <dt className="text-muted-foreground">Výsledek</dt>
-                  <dd>{counts.ok} v pořádku, {counts.defect} se závadou{counts.retired ? `, ${counts.retired} vyřazeno` : ""}</dd>
+                  <dd>{resultsSummary(tpl, items ?? []) || "–"}</dd>
                 </>
               )}
             </dl>
@@ -167,7 +170,7 @@ export default async function ProtokolPage({ params }: PageProps<"/app/protokoly
                 <form action={duplicateProtocolAction}>
                   <input type="hidden" name="id" value={id} />
                   <button className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}>
-                    <Copy /> Nová kontrola stejného objektu
+                    <Copy /> {tpl.nextDue.months !== null ? "Nová kontrola stejného objektu" : "Nový protokol pro stejný objekt"}
                   </button>
                 </form>
               )}

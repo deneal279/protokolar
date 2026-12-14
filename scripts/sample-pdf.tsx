@@ -1,35 +1,40 @@
 /**
- * Vygeneruje ukázkový PDF protokol (fiktivní data) – `npx tsx scripts/sample-pdf.tsx [výstup.pdf]`.
+ * Vygeneruje ukázkové PDF protokoly všech oborů (fiktivní data):
+ * `npx tsx scripts/sample-pdf.tsx [složka]` → public/ukazky/<obor>.pdf
  */
 import fs from "node:fs";
+import path from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { ProtocolPdf } from "../src/lib/pdf/protocol-pdf";
-import tpl from "../src/templates/hasicske-pristroje";
-import { demoSnapshot, demoItems } from "../src/lib/demo/data";
+import { availableTemplates } from "../src/templates";
+import { demoSnapshot } from "../src/lib/demo/data";
+import { SAMPLES } from "../src/lib/demo/samples";
 
 async function main() {
-  const out = process.argv[2] ?? "public/ukazky/hasicske-pristroje.pdf";
-  const buf = await renderToBuffer(
-    ProtocolPdf({
-      tpl,
-      number: "2026/0042",
-      version: 1,
-      inspectionDate: "2026-12-10",
-      nextDueDate: "2027-12-10",
-      data: {
-        zaver: "Provozuschopných: 5 ks. Neprovozuschopné: 1 ks – č. 4 (Sklad, u vrat).",
-        doporuceni: "U přístroje č. 4 provést opravu a znovu naplnit, případně nahradit novým přístrojem P6 (34A 233B C).",
-      },
-      items: demoItems(),
-      snapshot: demoSnapshot(),
-      customerAbsent: false,
-      customerAbsentNote: null,
-      signatures: [],
-      photos: [],
-    }),
-  );
-  fs.mkdirSync(require("node:path").dirname(out), { recursive: true });
-  fs.writeFileSync(out, buf);
-  console.log("PDF:", out, buf.length, "B");
+  const dir = process.argv[2] ?? "public/ukazky";
+  fs.mkdirSync(dir, { recursive: true });
+  for (const tpl of availableTemplates()) {
+    const s = SAMPLES[tpl.meta.slug];
+    const snap = demoSnapshot();
+    const buf = await renderToBuffer(
+      ProtocolPdf({
+        tpl,
+        number: "2026/0042",
+        version: 1,
+        inspectionDate: "2026-12-10",
+        nextDueDate: s.nextDue,
+        data: s.data,
+        items: s.items.map((it, i) => ({ ...it, id: `demo-${i}` })),
+        snapshot: { ...snap, client: { ...snap.client, ...s.client }, site: s.site },
+        customerAbsent: false,
+        customerAbsentNote: null,
+        signatures: [],
+        photos: [],
+      }),
+    );
+    const out = path.join(dir, `${tpl.meta.slug}.pdf`);
+    fs.writeFileSync(out, buf);
+    console.log("PDF:", out, buf.length, "B");
+  }
 }
 main();

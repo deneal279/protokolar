@@ -3,6 +3,7 @@ import { getAppContext } from "@/lib/session";
 import { PageHeader } from "@/components/app/page-header";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ProfileForm, MySignature } from "@/components/settings/profile-form";
+import { availableTemplates } from "@/templates";
 
 export const metadata: Metadata = { title: "Moje údaje a podpis" };
 
@@ -24,8 +25,10 @@ export default async function MojeUdajePage() {
               full_name: profile.full_name ?? "",
               phone: profile.phone ?? "",
               certificate_number: profile.certificate_number ?? "",
-              cert_hasicske: profile.certificates?.["hasicske-pristroje"] ?? "",
             }}
+            certs={availableTemplates()
+              .filter((t) => org.templates?.length ? org.templates.includes(t.meta.slug) : true)
+              .map((t) => ({ slug: t.meta.slug, name: t.meta.name, label: t.certificateLabel, value: profile.certificates?.[t.meta.slug] ?? "" }))}
           />
         </Card>
         <Card>

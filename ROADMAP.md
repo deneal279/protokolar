@@ -3,8 +3,8 @@
 ## Stav fází (verze 1)
 
 - [x] **Fáze 1 – Základ**: projekt, přihlášení/registrace, organizace, zkušební doba, layout aplikace
-- [ ] **Fáze 2 – Jádro protokolu + Hasicí přístroje**
-- [ ] **Fáze 3 – Další šablony** (kominík, kotle, předávací protokol, přejímka)
+- [x] **Fáze 2 – Jádro protokolu + Hasicí přístroje** (+ instalace na plochu telefonu – PWA)
+- [x] **Fáze 3 – Další šablony** (kominík, kotle, předávací protokol, přejímka)
 - [ ] **Fáze 4 – Platby a tarify** (Stripe, limity, režim jen čtení)
 - [ ] **Fáze 5 – Veřejný web** (landing, obory, ceník, právní stránky, SEO)
 - [ ] **Fáze 6 – Připomínky a plánovač**
@@ -16,7 +16,12 @@
   (např. balíček navíc) – rozhodne provozovatel.
 - Doména a odesílací adresa e-mailů (zatím testovací adresa Resend).
 - Právní texty (obchodní podmínky, ochrana osobních údajů) – kostra s [OVĚŘIT].
-- Obsahové náležitosti protokolů označené [OVĚŘIT] v konfiguraci šablon.
+- Obsahové náležitosti protokolů označené [OVĚŘIT] v konfiguraci šablon (`src/templates/<obor>/index.ts`):
+  - hasicí přístroje: vyhláška 246/2001 Sb., lhůty tlakových zkoušek
+  - kotle: § 17 zákona 201/2012 Sb., interval 3 roky, zákaz kotlů 1. a 2. třídy
+  - kominíci: NV 91/2010 Sb. – lhůty podle paliva a výkonu, vzor zprávy
+  - předávací protokol a přejímka: formulace prohlášení stran a vad
+- Odhad ušetřeného času na protokol (40 min) v `src/config/app.ts`.
 
 ## Později (NEdělat ve verzi 1)
 
