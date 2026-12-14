@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { BellRing, CalendarDays, FilePen, Plus, Timer } from "lucide-react";
 import { getAppContext } from "@/lib/session";
-import { Card, CardTitle, EmptyState } from "@/components/ui/card";
+import { Alert, Card, CardTitle, EmptyState } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { PLAN_LABEL } from "@/config/pricing";
 import { PLANS, TRIAL } from "@/config/pricing";
@@ -14,6 +14,7 @@ import { JOB_SELECT, dueToPlan, type JobRow } from "@/lib/jobs";
 import { dayLabel, pragueDate, pragueParts, pragueToUtcIso } from "@/lib/datetime";
 import { hasFeature } from "@/lib/features";
 import { InstallCard } from "@/components/pwa/install-card";
+import { Onboarding } from "@/components/app/onboarding";
 import { ProtocolList, PROTOCOL_ROW_SELECT, type ProtocolRow } from "@/components/protocol/protocol-list";
 
 export const metadata: Metadata = { title: "Přehled" };
@@ -27,8 +28,9 @@ function dates() {
   };
 }
 
-export default async function PrehledPage() {
-  const { supabase, profile, org, access } = await getAppContext();
+export default async function PrehledPage({ searchParams }: PageProps<"/app">) {
+  const sp = await searchParams;
+  const { supabase, profile, org, access, role } = await getAppContext();
   const { today, in60, monthStart } = dates();
   const [{ data: drafts }, due, { count: monthCount }] = await Promise.all([
     supabase.from("protocols").select(PROTOCOL_ROW_SELECT).eq("status", "draft").order("updated_at", { ascending: false }).limit(5),
@@ -46,6 +48,13 @@ export default async function PrehledPage() {
     .order("scheduled_at");
   const soonJobs = (jobsData ?? []) as unknown as JobRow[];
   const canPlan = hasFeature(org, access.canCreate, "planner");
+  const showOnboarding = role === "owner" && !org.onboarding_completed_at;
+  const [{ count: demoCount }, { count: realCount }] = showOnboarding
+    ? await Promise.all([
+        supabase.from("protocols").select("id", { count: "exact", head: true }).eq("is_demo", true),
+        supabase.from("protocols").select("id", { count: "exact", head: true }).eq("is_demo", false),
+      ])
+    : [{ count: 0 }, { count: 0 }];
   const firstName = profile.full_name?.split(" ")[0];
 
   return (
@@ -56,6 +65,14 @@ export default async function PrehledPage() {
         </h1>
         <p className="mt-1 text-muted-foreground">{org.name}</p>
       </div>
+
+      {sp.ukazka === "smazana" && <Alert tone="ok">Ukázková data jsme smazali.</Alert>}
+      {sp.chyba === "ukazka" && <Alert tone="danger">Ukázku se nepodařilo připravit. Zkuste to prosím znovu.</Alert>}
+      {sp.vitejte === "tym" && <Alert tone="ok">Vítejte v týmu {org.name}. Můžete rovnou vytvářet protokoly.</Alert>}
+
+      {showOnboarding && (
+        <Onboarding company={!!(org.ico || org.street)} signature={!!profile.signature_path} demo={(demoCount ?? 0) > 0} realProtocol={(realCount ?? 0) > 0} />
+      )}
 
       <InstallCard />
 

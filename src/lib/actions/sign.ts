@@ -93,7 +93,7 @@ export async function signProtocolAction(id: string): Promise<Result> {
   if (error) return { ok: false, error: "Podepsání se nepovedlo. Zkuste to prosím znovu." };
 
   // Starší připomínky ke stejnému objektu a oboru jsou vyřízené – kontrola právě proběhla.
-  if (protocol.site_id)
+  if (protocol.site_id && !p2.is_demo)
     await admin
       .from("reminders")
       .update({ status: "done" })
@@ -104,8 +104,8 @@ export async function signProtocolAction(id: string): Promise<Result> {
   // Zakázka, ze které protokol vznikl, je hotová.
   if (protocol.job_id) await supabase.from("jobs").update({ status: "done" }).eq("id", protocol.job_id);
 
-  // Připomínky další kontroly (rozesílá denně /api/cron/reminders)
-  if (protocol.next_due_date) {
+  // Připomínky další kontroly (rozesílá denně /api/cron/reminders). Ukázka připomínky nemá.
+  if (protocol.next_due_date && !p2.is_demo) {
     const due = new Date(protocol.next_due_date);
     const minus = (days: number) => {
       const d = new Date(due);
