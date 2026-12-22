@@ -5,7 +5,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        "flex h-12 w-full rounded-xl border-2 border-border bg-white px-4 text-base text-foreground placeholder:text-muted-foreground/70 focus:border-primary-600 focus:outline-none disabled:opacity-60 aria-invalid:border-danger-600",
+        "flex h-12 w-full rounded-xl border border-[#8a94a3] bg-white px-4 text-base text-foreground placeholder:text-muted-foreground/70 focus:border-primary-600 focus:ring-2 focus:ring-primary-600/25 focus:outline-none disabled:opacity-60 aria-invalid:border-danger-600",
         className,
       )}
       {...props}
@@ -17,7 +17,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        "flex min-h-28 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base focus:border-primary-600 focus:outline-none",
+        "flex min-h-28 w-full rounded-xl border border-[#8a94a3] bg-white px-4 py-3 text-base focus:border-primary-600 focus:ring-2 focus:ring-primary-600/25 focus:outline-none",
         className,
       )}
       {...props}
@@ -53,7 +53,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        "flex h-12 w-full rounded-xl border-2 border-border bg-white px-3 text-base text-foreground focus:border-primary-600 focus:outline-none disabled:opacity-60",
+        "flex h-12 w-full rounded-xl border border-[#8a94a3] bg-white px-3 text-base text-foreground focus:border-primary-600 focus:ring-2 focus:ring-primary-600/25 focus:outline-none disabled:opacity-60",
         className,
       )}
       {...props}

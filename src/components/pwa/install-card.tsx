@@ -1,76 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Download, Share, SquarePlus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import { Download, X } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { APP } from "@/config/app";
-
-type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+import { useInstall } from "./use-install";
 
 const HIDE_KEY = "pwa-install-hidden";
+const subscribe = (cb: () => void) => {
+  window.addEventListener("installchange", cb);
+  return () => window.removeEventListener("installchange", cb);
+};
 
-/** Nabídka „Přidat na plochu“: Android/Chrome tlačítkem, iPhone návodem. */
+/** Nabídka na přehledu: Android tlačítkem, iPhone odkazem na návod. Jde skrýt, návod zůstává v Nastavení. */
 export function InstallCard() {
-  const [evt, setEvt] = useState<InstallEvent | null>(null);
-  const [ios, setIos] = useState(false);
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (standalone || localStorage.getItem(HIDE_KEY)) return;
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as InstallEvent);
-      setShow(true);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    const installed = () => setShow(false);
-    window.addEventListener("appinstalled", installed);
-    let t: ReturnType<typeof setTimeout> | undefined;
-    if (isIos) t = setTimeout(() => { setIos(true); setShow(true); }, 0);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", installed);
-      if (t) clearTimeout(t);
-    };
-  }, []);
-
-  if (!show) return null;
-  const hide = () => {
-    localStorage.setItem(HIDE_KEY, "1");
-    setShow(false);
-  };
+  const { device, canPrompt, install } = useInstall();
+  const hidden = useSyncExternalStore(subscribe, () => Boolean(localStorage.getItem(HIDE_KEY)), () => true);
+  if (hidden || !device || device === "installed" || (device === "desktop" && !canPrompt)) return null;
 
   return (
-    <div className="relative rounded-2xl border-2 border-accent-600/30 bg-white p-4 shadow-sm">
-      <button onClick={hide} className="absolute top-2 right-2 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label="Skrýt">
-        <X className="size-4" />
-      </button>
-      <p className="pr-8 font-bold text-primary-900">Mějte {APP.name} na ploše telefonu</p>
-      {ios ? (
-        <p className="mt-1 text-sm text-muted-foreground">
-          V Safari klepněte dole na <Share className="inline size-4 align-text-bottom" /> <b>Sdílet</b> a pak na{" "}
-          <SquarePlus className="inline size-4 align-text-bottom" /> <b>Přidat na plochu</b>. Aplikace se pak otevře jako běžná appka.
-        </p>
+    <div className="flex items-center gap-3 rounded-2xl border bg-white p-4">
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-primary-900">Mějte {APP.name} na ploše</p>
+        <p className="text-sm text-muted-foreground">Otevře se jedním klepnutím, bez obchodu s aplikacemi.</p>
+      </div>
+      {canPrompt ? (
+        <Button size="sm" variant="primary" onClick={() => void install()}>
+          <Download aria-hidden /> Přidat
+        </Button>
       ) : (
-        <>
-          <p className="mt-1 text-sm text-muted-foreground">Otevře se jedním klepnutím, na celou obrazovku, bez adresního řádku.</p>
-          <Button
-            size="sm"
-            className="mt-3"
-            onClick={async () => {
-              await evt?.prompt();
-              const choice = await evt?.userChoice;
-              if (choice?.outcome === "accepted") setShow(false);
-            }}
-          >
-            <Download /> Přidat na plochu
-          </Button>
-        </>
+        <Link href="/app/nastaveni/telefon" className={buttonVariants({ size: "sm", variant: "primary" })}>Jak na to</Link>
       )}
+      <button
+        type="button"
+        onClick={() => {
+          localStorage.setItem(HIDE_KEY, "1");
+          window.dispatchEvent(new Event("installchange"));
+        }}
+        className="-mr-2 grid size-12 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted"
+        aria-label="Skrýt"
+      >
+        <X className="size-5" />
+      </button>
     </div>
   );
 }

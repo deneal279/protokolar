@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { APP } from "@/config/app";
+import { markSvg } from "@/config/mark";
 
 export const alt = `${APP.name} – ${APP.tagline}`;
 export const size = { width: 1200, height: 630 };
@@ -14,7 +15,7 @@ export default async function Image() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#0b1f3a", color: "white", padding: 72, fontFamily: "Inter" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ width: 72, height: 72, borderRadius: 18, background: "#e0570b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44, fontWeight: 700 }}>✓</div>
+          <img alt="" width={84} height={84} src={`data:image/svg+xml;base64,${Buffer.from(markSvg()).toString("base64")}`} />
           <div style={{ fontSize: 40, fontWeight: 700 }}>{APP.name}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>

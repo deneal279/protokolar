@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BellRing, Building2, ChevronRight, CreditCard, Download, KeyRound, LogOut, Mail, Palette, ShieldCheck, UserRound, Users } from "lucide-react";
+import { BellRing, Building2, ChevronRight, CreditCard, Download, KeyRound, LogOut, Mail, Palette, ShieldCheck, Smartphone, UserRound, Users } from "lucide-react";
 import { getAppContext } from "@/lib/session";
 import { PageHeader } from "@/components/app/page-header";
 import { signOut } from "@/lib/auth/actions";
@@ -20,6 +20,7 @@ const SECTIONS = [
   { href: "/app/nastaveni/emaily", label: "E-maily", icon: Mail, ready: true },
   { href: "/app/nastaveni/predplatne", label: "Předplatné", icon: CreditCard, ready: true },
   { href: "/app/nastaveni/export", label: "Export dat", icon: Download, ready: true },
+  { href: "/app/nastaveni/telefon", label: "Aplikace v telefonu", icon: Smartphone, ready: true },
   { href: "/app/nastaveni/heslo", label: "Změna hesla", icon: KeyRound, ready: true },
 ];
 

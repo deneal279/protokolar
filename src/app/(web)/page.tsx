@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BellRing, Camera, Clock, FileCheck2, FileText, MapPin, PenLine, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Camera, FileCheck2, PenLine, Sparkles } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { APP, siteUrl } from "@/config/app";
 import { PLANS, TRIAL } from "@/config/pricing";
@@ -8,6 +8,9 @@ import { templateList } from "@/templates/registry";
 import { TemplateIcon } from "@/components/template-icon";
 import { PhoneMockup } from "@/components/web/phone-mockup";
 import { PricingTable } from "@/components/web/pricing-table";
+import { InstallGuide } from "@/components/pwa/install-guide";
+import { InstallQr } from "@/components/pwa/install-qr";
+import { Sheet } from "@/components/web/sheet";
 import { Section } from "@/components/web/section";
 import { Faq, FaqJsonLd } from "@/components/web/faq";
 
@@ -26,12 +29,12 @@ const STEPS = [
 ];
 
 const BENEFITS = [
-  { icon: Clock, title: `Ušetříte cca ${APP.minutesSavedPerProtocol} minut na protokolu`, text: "Žádné večerní přepisování z papíru do počítače." },
-  { icon: BellRing, title: "Zákazníci se vracejí sami", text: "Před další kontrolou dostanou připomínku e-mailem – a zavolají vám." },
-  { icon: Smartphone, title: "Jako aplikace v mobilu", text: "Nic neinstalujete z obchodu. Přidáte si ji na plochu a jedete." },
-  { icon: ShieldCheck, title: "Data v bezpečí v EU", text: "Databáze a fotky jsou uložené v EU, přístup má jen vaše firma." },
-  { icon: FileText, title: "Profesionální PDF", text: "Jednotný vzhled, vaše logo, podpisy a fotky přímo v protokolu." },
-  { icon: MapPin, title: "Evidence klientů a zařízení", text: "Příště jen otevřete objekt – přístroje a historie jsou připravené." },
+  { title: `Ušetříte cca ${APP.minutesSavedPerProtocol} minut na protokolu`, text: "Žádné večerní přepisování z papíru do počítače." },
+  { title: "Zákazníci se vracejí sami", text: "Před další kontrolou dostanou připomínku e-mailem – a zavolají vám." },
+  { title: "Méně telefonování", text: "Zákazník dostane e-mail s termínem i pozvánku do kalendáře." },
+  { title: "Data v bezpečí v EU", text: "Databáze a fotky jsou uložené v EU, přístup má jen vaše firma." },
+  { title: "Profesionální PDF", text: "Jednotný vzhled, vaše logo, podpisy a fotky přímo v protokolu." },
+  { title: "Evidence klientů a zařízení", text: "Příště jen otevřete objekt – přístroje a historie jsou připravené." },
 ];
 
 const FAQ = [
@@ -59,97 +62,101 @@ export default function HomePage() {
       <FaqJsonLd items={FAQ} />
 
       {/* Hero */}
-      <section className="overflow-hidden bg-gradient-to-b from-primary-50 to-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:py-20 lg:grid-cols-[1.2fr_1fr]">
-          <div>
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-semibold text-primary-800 shadow-sm">
-              <Sparkles className="size-4 text-accent-600" aria-hidden /> Pro techniky v terénu
-            </p>
-            <h1 className="text-4xl font-extrabold tracking-tight text-primary-900 sm:text-5xl lg:text-6xl">{APP.tagline}</h1>
-            <p className="mt-5 max-w-xl text-lg text-muted-foreground sm:text-xl">
+      <section className="overflow-hidden bg-primary-900 text-white">
+        <div className="mx-auto grid max-w-6xl gap-12 px-4 pt-10 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
+          <div className="lg:pt-10 lg:pb-24">
+            <h1 className="text-4xl leading-[1.08] font-bold sm:text-5xl lg:text-6xl">{APP.tagline}</h1>
+            <p className="mt-5 max-w-xl text-lg text-primary-100">
               Nafoťte, napište pár slov, AI připraví protokol. Vy zkontrolujete, podepíšete a pošlete. Bez papírování večer.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/registrace" className={buttonVariants({ size: "lg" })}>
                 Vyzkoušet {TRIAL.days} dní zdarma
               </Link>
-              <Link href="#ukazky" className={buttonVariants({ size: "lg", variant: "outline" })}>
-                Ukázka protokolu
+              <Link href="#jak-to-funguje" className={buttonVariants({ size: "lg", variant: "ghost", className: "px-0 text-white hover:bg-white/10 sm:px-4" })}>
+                Podívat se, jak to funguje
               </Link>
             </div>
-            <p className="mt-3 text-sm text-muted-foreground">Bez platební karty · zrušíte kdykoli · ceny bez DPH konečné</p>
+            <p className="mt-4 text-primary-200">Bez platební karty. V mobilu i na počítači, bez App Storu a Google Play.</p>
           </div>
-          <PhoneMockup />
+          <div className="relative mx-auto h-[380px] w-full max-w-[520px] sm:h-[500px] lg:h-auto lg:min-h-[600px]">
+            <Sheet slug="hasicske-pristroje" priority className="absolute top-0 right-0 w-[78%]" />
+            <div className="absolute top-16 left-0 origin-top-left scale-[.82] sm:top-24 sm:scale-100">
+              <PhoneMockup />
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Obory */}
-      <Section id="obory" title="Pro koho je aplikace" lead="Šablony připravené podle oborů. Vyberte ten svůj.">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <Section id="obory" title="Pět oborů, jedna aplikace" lead="Každý obor má vlastní šablonu protokolu. Vyberte ten svůj.">
+        <ul className="border-t">
           {templateList().map((t) => (
-            <Link key={t.slug} href={`/obory/${t.slug}`} className="group rounded-2xl border bg-white p-5 shadow-sm transition hover:border-primary-500 hover:shadow-md">
-              <span className="mb-3 inline-flex size-12 items-center justify-center rounded-xl bg-accent-50 text-accent-600">
-                <TemplateIcon name={t.icon} className="size-6" aria-hidden />
-              </span>
-              <h3 className="font-extrabold text-primary-900 group-hover:underline">{t.name}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{t.short}</p>
-            </Link>
+            <li key={t.slug} className="border-b">
+              <Link href={`/obory/${t.slug}`} className="group flex items-center gap-4 py-5 sm:gap-6">
+                <TemplateIcon name={t.icon} className="size-7 shrink-0 text-primary-700" aria-hidden />
+                <span className="flex-1 sm:grid sm:grid-cols-[1fr_1.4fr] sm:items-baseline sm:gap-6">
+                  <span className="block text-xl font-bold text-primary-900 group-hover:underline">{t.name}</span>
+                  <span className="mt-1 block text-muted-foreground sm:mt-0">{t.short}</span>
+                </span>
+                <ArrowRight className="size-5 shrink-0 text-accent-600" aria-hidden />
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </Section>
 
       {/* Jak to funguje */}
-      <Section id="jak-to-funguje" className="bg-muted" title="Jak to funguje" lead="Od první fotky po podepsané PDF za pár minut – přímo u zákazníka.">
-        <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="rounded-2xl bg-white p-6 shadow-sm">
-              <span className="flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-full bg-primary-800 font-extrabold text-white">{i + 1}</span>
-                <s.icon className="size-6 text-accent-600" aria-hidden />
-              </span>
-              <h3 className="mt-4 font-extrabold text-primary-900">{s.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{s.text}</p>
+      <Section id="jak-to-funguje" className="bg-muted" title="Od první fotky k podepsanému PDF ještě u zákazníka">
+        <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s) => (
+            <li key={s.title} className="border-t-2 border-primary-900 pt-5">
+              <s.icon className="size-7 text-accent-600" aria-hidden />
+              <h3 className="mt-4 text-lg font-bold text-primary-900">{s.title}</h3>
+              <p className="mt-1 text-muted-foreground">{s.text}</p>
             </li>
           ))}
         </ol>
       </Section>
 
-      {/* Výhody */}
-      <Section title="Proč to technici používají">
-        <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-          {BENEFITS.map((b) => (
-            <div key={b.title} className="flex gap-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-                <b.icon className="size-5" aria-hidden />
-              </span>
-              <div>
-                <h3 className="font-extrabold text-primary-900">{b.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{b.text}</p>
-              </div>
-            </div>
+      {/* Ukázky */}
+      <Section id="ukazky" title="Takhle vypadá hotový protokol" lead="Klepněte a otevřete celé PDF. Firma i zákazník jsou smyšlení, vzhled je skutečný.">
+        <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-5 lg:px-0">
+          {templateList().map((t) => (
+            <li key={t.slug} className="w-52 shrink-0 snap-start lg:w-auto">
+              <a href={`/ukazky/${t.slug}.pdf`} target="_blank" rel="noopener" className="group block">
+                <Sheet slug={t.slug} className="w-full border transition-colors group-hover:border-primary-700" />
+                <span className="mt-3 block font-bold text-primary-900 group-hover:underline">{t.name}</span>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </Section>
 
-      {/* Ukázky */}
-      <Section id="ukazky" className="bg-primary-900 text-white" >
-        <div className="grid items-center gap-8 lg:grid-cols-2">
+      {/* Do telefonu */}
+      <section id="do-telefonu" className="scroll-mt-16 bg-primary-900 py-14 text-white sm:py-24">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 lg:grid-cols-2 lg:gap-16">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Podívejte se, jak vypadá hotový protokol</h2>
-            <p className="mt-3 text-lg text-primary-100">Ukázková PDF se smyšlenou firmou a zákazníkem. Přesně takové dostane váš zákazník e-mailem.</p>
+            <h2 className="text-3xl font-bold sm:text-4xl">Do iPhonu i Androidu přímo z webu</h2>
+            <p className="mt-4 max-w-lg text-lg text-primary-100">
+              Žádný App Store ani Google Play. Přidáte si ikonu na plochu, aplikace se otevírá na celou obrazovku a je vždy aktuální.
+            </p>
+            <InstallQr />
           </div>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {templateList().map((t) => (
-              <li key={t.slug}>
-                <a href={`/ukazky/${t.slug}.pdf`} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-xl bg-white/10 p-4 font-semibold transition hover:bg-white/20">
-                  <FileText className="size-5 shrink-0 text-accent-500" aria-hidden />
-                  {t.name}
-                  <span className="ml-auto text-xs text-primary-200">PDF</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <InstallGuide />
         </div>
+      </section>
+
+      {/* Výhody */}
+      <Section title="Co vám to přinese">
+        <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          {BENEFITS.map((b) => (
+            <div key={b.title}>
+              <dt className="text-lg font-bold text-primary-900">{b.title}</dt>
+              <dd className="mt-1 text-muted-foreground">{b.text}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       {/* Ceník */}
@@ -159,21 +166,21 @@ export default function HomePage() {
 
       {/* FAQ */}
       <Section className="bg-muted" title="Časté dotazy">
-        <div className="mx-auto max-w-3xl">
-          <Faq items={FAQ} />
-        </div>
+        <Faq items={FAQ} />
       </Section>
 
       {/* CTA */}
-      <Section>
-        <div className="rounded-3xl bg-accent-600 px-6 py-12 text-center text-white">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Příští protokol už bez papírování</h2>
-          <p className="mx-auto mt-3 max-w-xl text-lg text-accent-50">Registrace zabere minutu. První protokol zvládnete ještě dnes.</p>
-          <Link href="/registrace" className={buttonVariants({ size: "lg", variant: "outline", className: "mt-7 border-white" })}>
+      <section className="bg-accent-600 text-white">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-14 lg:flex-row lg:items-center">
+          <div>
+            <h2 className="text-3xl font-bold sm:text-4xl">Příští protokol už bez papírování</h2>
+            <p className="mt-2 text-lg">Registrace zabere minutu. První protokol zvládnete ještě dnes.</p>
+          </div>
+          <Link href="/registrace" className={buttonVariants({ size: "lg", variant: "outline", className: "border-white" })}>
             Vyzkoušet {TRIAL.days} dní zdarma
           </Link>
         </div>
-      </Section>
+      </section>
     </>
   );
 }

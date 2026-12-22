@@ -160,13 +160,13 @@ export function ProtocolWizard(props: WizardProps) {
 
         {step === 0 && (
           <section className="space-y-4">
-            <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border bg-white p-4">
               <p className="flex items-center gap-2 font-bold text-primary-900"><Building2 className="size-5 text-primary-600" />{props.client?.name ?? "Bez klienta"}</p>
               {props.site && (
                 <p className="mt-1 flex items-center gap-2 text-muted-foreground"><MapPin className="size-4" />{props.site.name}{props.site.address ? `, ${props.site.address}` : ""}</p>
               )}
             </div>
-            <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <div className="rounded-2xl border bg-white p-4">
               <Label htmlFor="inspection_date">{tpl.dateLabel}</Label>
               <Input id="inspection_date" type="date" value={st.fields.inspection_date} onChange={(e) => st.updateFields({ inspection_date: e.target.value })} />
             </div>
@@ -184,7 +184,7 @@ export function ProtocolWizard(props: WizardProps) {
               </p>
             </div>
             {st.items.length === 0 && (
-              <div className="rounded-2xl border-2 border-dashed bg-white p-6 text-center">
+              <div className="rounded-2xl border bg-white p-6 text-center">
                 <p className="font-bold text-primary-900">Seznam je zatím prázdný</p>
                 <p className="mt-1 text-muted-foreground">{tpl.equipment.texts.emptyHint}</p>
               </div>
@@ -193,7 +193,7 @@ export function ProtocolWizard(props: WizardProps) {
               {st.items.map((it, idx) => {
                 const yellow = Object.entries(it.ai_meta).some(([, m]) => m.confidence === "low" && !m.confirmed);
                 return (
-                  <li key={it.id} className={cn("rounded-2xl border-2 bg-white p-3 shadow-sm", !it.result && "border-white", it.result === "defect" && "border-warn-300", it.result === "retired" && "border-danger-600/40")}>
+                  <li key={it.id} className={cn("rounded-2xl border bg-white p-3", it.result === "defect" && "border-warn-300", it.result === "retired" && "border-danger-600/40")}>
                     <button type="button" onClick={() => setOpenItem(it.id)} className="mb-2 flex w-full items-center gap-3 text-left">
                       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-50 font-bold text-primary-800">
                         {String(it.data.inventarni_cislo || idx + 1)}
@@ -255,7 +255,7 @@ export function ProtocolWizard(props: WizardProps) {
 
       {/* Hlavní akce dole */}
       {step < 3 && !openItem && (
-        <div className="pb-safe fixed inset-x-0 bottom-16 z-30 border-t bg-white/95 p-3 backdrop-blur lg:bottom-0 lg:left-64">
+        <div className="pb-safe fixed inset-x-0 bottom-16 z-30 border-t bg-white p-3 lg:bottom-0 lg:left-64">
           <div className="mx-auto flex max-w-5xl gap-2">
             {step > 0 && (
               <Button variant="outline" className="h-14" onClick={() => go(step - 1)}>
@@ -380,7 +380,7 @@ function ReviewStep({
             { l: "Vyřazeno", v: counts.retired, c: "text-danger-700" },
             { l: "Nenalezeno", v: counts.missing, c: "text-muted-foreground" },
           ].map((x) => (
-            <div key={x.l} className="rounded-2xl bg-white p-4 shadow-sm">
+            <div key={x.l} className="rounded-2xl border bg-white p-4">
               <p className={cn("text-3xl font-extrabold", x.c)}>{x.v}</p>
               <p className="text-sm text-muted-foreground">{x.l}</p>
             </div>
@@ -388,7 +388,7 @@ function ReviewStep({
         </div>
       )}
       {defects.length > 0 && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border bg-white p-4">
           <h3 className="mb-2 font-bold text-primary-900">Závady</h3>
           <ul className="space-y-2 text-sm">
             {defects.map(({ it, idx, d }, k) => (
@@ -414,7 +414,7 @@ function ReviewStep({
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
 
       {tpl.sections.map((sec) => (
-        <div key={sec.key} className="rounded-2xl bg-white p-4 shadow-sm">
+        <div key={sec.key} className="rounded-2xl border bg-white p-4">
           <h3 className="font-bold text-primary-900">{sec.title}</h3>
           {sec.description && <p className="mt-1 text-sm text-muted-foreground">{sec.description}</p>}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -437,7 +437,7 @@ function ReviewStep({
         </div>
       ))}
 
-      <div className="grid gap-4 rounded-2xl bg-white p-4 shadow-sm sm:grid-cols-2">
+      <div className="grid gap-4 rounded-2xl border bg-white p-4 sm:grid-cols-2">
         {tpl.nextDue.months !== null && (
         <div>
           <Label htmlFor="next_due_date">Termín příští kontroly</Label>

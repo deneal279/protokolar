@@ -102,6 +102,12 @@ zopakujte s ostrými klíči (`sk_live_…`).
 3. Projděte si celý protokol od fotky po podpis a odeslání PDF sami sobě.
 4. Pozvěte kolegu (Nastavení → Uživatelé) a vyzkoušejte to z jeho telefonu.
 
+### Aplikace v telefonu (bez App Storu a Google Play)
+
+Nic se nenastavuje, funguje hned po kroku 2. Na adrese `https://VASE-ADRESA/aplikace` je návod pro zákazníky:
+na Androidu tlačítko, na iPhonu postup přes Safari → Sdílet → Přidat na plochu. Stejný návod je v aplikaci
+v Nastavení → Aplikace v telefonu.
+
 ### Krok 8. Vlastní doména (až budete chtít)
 
 1. Vercel → **Settings → Domains** → přidat doménu → u správce domény nastavit záznamy, které Vercel ukáže.
@@ -125,6 +131,12 @@ npm run dev                  # http://localhost:3000
 
 - `npm run build` – produkční build
 - `bash supabase/tests/run.sh` – test migrací a pravidel přístupu (RLS) na lokálním PostgreSQL
+
+### Vzhled
+
+- Barvy, zaoblení a řezy písma: `src/app/globals.css`. Značka (logo): `src/config/mark.ts`.
+- Po změně značky spusťte `npm run icons` – vyrobí ikony a úvodní obrazovky pro iPhone.
+- `public/nahledy/*.webp` jsou první strany PDF z `public/ukazky/`; po změně vzhledu PDF je obnovte.
 
 ### Struktura
 

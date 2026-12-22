@@ -10,9 +10,9 @@ export function PricingTable() {
     <>
       <div className="grid gap-5 lg:grid-cols-3">
         {Object.values(PLANS).map((p) => (
-          <div key={p.id} className={cn("relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm", p.recommended && "border-2 border-accent-600 shadow-lg")}>
+          <div key={p.id} className={cn("relative flex flex-col rounded-2xl border bg-white p-6", p.recommended && "border-2 border-primary-900")}>
             {p.recommended && (
-              <span className="absolute -top-3 left-6 rounded-full bg-accent-600 px-3 py-0.5 text-xs font-bold text-white">Nejoblíbenější</span>
+              <span className="absolute -top-3 left-6 rounded-md bg-primary-900 px-3 py-0.5 text-xs font-bold text-white">Doporučujeme</span>
             )}
             <h3 className="text-xl font-extrabold text-primary-900">{p.name}</h3>
             <p className="text-sm text-muted-foreground">{p.audience}</p>

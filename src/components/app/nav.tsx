@@ -55,7 +55,7 @@ export function Sidebar({ orgName }: { orgName: string }) {
 /** Horní lišta na mobilu */
 export function MobileTopBar({ initials }: { initials: string }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-white/95 px-4 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-white px-4 lg:hidden">
       <Logo href="/app" />
       <Link
         href="/app/nastaveni"
@@ -98,7 +98,7 @@ export function MobileBottomBar() {
           <Link
             href="/app/novy"
             aria-label="Nový protokol"
-            className="-mt-7 grid size-16 place-items-center rounded-full bg-accent-600 text-white shadow-lg ring-4 ring-white active:bg-accent-700"
+            className="-mt-7 grid size-16 place-items-center rounded-full bg-accent-600 text-white ring-4 ring-white active:bg-accent-700"
           >
             <Plus className="size-8" />
           </Link>

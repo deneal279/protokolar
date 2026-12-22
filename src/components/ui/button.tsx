@@ -7,16 +7,16 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        accent: "bg-accent-600 text-white hover:bg-accent-700 shadow-sm",
-        primary: "bg-primary-800 text-white hover:bg-primary-900 shadow-sm",
-        outline: "border-2 border-primary-800 bg-white text-primary-800 hover:bg-primary-50",
+        accent: "bg-accent-600 text-white hover:bg-accent-700",
+        primary: "bg-primary-800 text-white hover:bg-primary-900",
+        outline: "border border-primary-800/40 bg-white text-primary-800 hover:bg-primary-50",
         ghost: "text-primary-800 hover:bg-primary-50",
         danger: "bg-danger-600 text-white hover:bg-danger-700",
         link: "text-primary-600 underline-offset-4 hover:underline h-auto px-0",
       },
       size: {
         default: "h-12 px-5 text-base",
-        sm: "h-10 px-4 text-sm",
+        sm: "h-12 px-4 text-sm lg:h-10",
         lg: "h-14 px-7 text-lg",
         icon: "size-12",
       },

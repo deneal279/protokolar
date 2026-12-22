@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-2xl border bg-white p-5 shadow-sm", className)} {...props} />;
+  return <div className={cn("rounded-2xl border bg-white p-5", className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
@@ -35,9 +35,9 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border-2 border-dashed bg-muted/50 px-6 py-12 text-center">
-      <div className="mb-3 text-primary-600 [&_svg]:size-10">{icon}</div>
-      <p className="text-lg font-bold text-primary-900">{title}</p>
+    <div className="flex flex-col items-center rounded-2xl border bg-white px-6 py-9 text-center">
+      <div className="mb-3 text-primary-200 [&_svg]:size-8">{icon}</div>
+      <p className="font-bold text-primary-900">{title}</p>
       <p className="mt-1 max-w-sm text-muted-foreground">{text}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>

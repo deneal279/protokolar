@@ -1,6 +1,6 @@
 /* Service worker protokolář – instalace na plochu + záložní stránka bez signálu.
    Data protokolů se neukládají sem (drží je IndexedDB v průvodci), jen statické soubory. */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `static-${VERSION}`;
 const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
 

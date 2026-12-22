@@ -15,7 +15,7 @@ export function JobCard({ job, overdue, canStart }: { job: JobRow; overdue?: boo
   return (
     <div className={cn("rounded-2xl border bg-white p-4", overdue && "border-warn-300 bg-warn-50", job.status !== "planned" && "opacity-60")}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-600">
+        <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
           {t && <TemplateIcon name={t.icon} className="size-5" aria-hidden />}
         </span>
         <Link href={`/app/zakazky/${job.id}`} className="min-w-0 flex-1">
@@ -40,22 +40,22 @@ export function JobCard({ job, overdue, canStart }: { job: JobRow; overdue?: boo
               <input type="hidden" name="template" value={job.template} />
               <input type="hidden" name="site_id" value={job.site_id} />
               <input type="hidden" name="job_id" value={job.id} />
-              <button className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-accent-600 px-4 text-sm font-bold text-white hover:bg-accent-700">
+              <button className="inline-flex h-12 items-center gap-1.5 rounded-xl bg-accent-600 px-4 text-sm font-bold text-white hover:bg-accent-700">
                 <Play className="size-4" aria-hidden /> Začít protokol
               </button>
             </form>
           )}
           {addr && (
-            <a href={`https://maps.google.com/?q=${encodeURIComponent(addr)}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 px-3 text-sm font-semibold text-primary-800">
+            <a href={`https://maps.google.com/?q=${encodeURIComponent(addr)}`} target="_blank" rel="noopener" className="inline-flex h-12 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold text-primary-800">
               <MapPin className="size-4" aria-hidden /> Navigovat
             </a>
           )}
           {job.clients?.phone && (
-            <a href={`tel:${job.clients.phone}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 px-3 text-sm font-semibold text-primary-800">
+            <a href={`tel:${job.clients.phone}`} className="inline-flex h-12 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold text-primary-800">
               <Phone className="size-4" aria-hidden /> Volat
             </a>
           )}
-          <a href={`/api/zakazky/${job.id}/ics`} className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 px-3 text-sm font-semibold text-primary-800">
+          <a href={`/api/zakazky/${job.id}/ics`} className="inline-flex h-12 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold text-primary-800">
             <CalendarPlus className="size-4" aria-hidden /> Do kalendáře
           </a>
         </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BellRing, CalendarDays, FilePen, Plus, Timer } from "lucide-react";
+import { BellRing, CalendarDays, FilePen, Plus } from "lucide-react";
 import { getAppContext } from "@/lib/session";
 import { Alert, Card, CardTitle, EmptyState } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -83,7 +83,7 @@ export default async function PrehledPage({ searchParams }: PageProps<"/app">) {
       )}
 
       {access.canCreate ? (
-        <Link href="/app/novy" className={buttonVariants({ size: "lg", className: "h-16 w-full text-lg sm:w-auto" })}>
+        <Link href="/app/novy" className={buttonVariants({ size: "lg", className: "h-16 w-full text-lg sm:w-auto lg:hidden" })}>
           <Plus className="size-6!" /> Nový protokol
         </Link>
       ) : (
@@ -92,21 +92,33 @@ export default async function PrehledPage({ searchParams }: PageProps<"/app">) {
         </Link>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardTitle className="mb-4 flex items-center gap-2">
-            <FilePen className="size-5 text-primary-600" /> Rozpracované protokoly
-          </CardTitle>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-10 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
+        <section>
+          <CardTitle className="mb-3">Dnes a zítra</CardTitle>
+          {soonJobs.length ? (
+            <div className="space-y-3">
+              {soonJobs.map((j) => (
+                <div key={j.id}>
+                  <p className="mb-1 text-sm font-semibold text-muted-foreground">{dayLabel(pragueParts(j.scheduled_at).date)}</p>
+                  <JobCard job={j} canStart={access.canCreate} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState icon={<CalendarDays />} title="Žádné zakázky" text="Naplánované zakázky na dnešek a zítřek uvidíte tady." />
+          )}
+          <Link href="/app/zakazky" className="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline">Všechny zakázky →</Link>
+        </section>
+        <section>
+          <CardTitle className="mb-3">Rozpracované protokoly</CardTitle>
           {draftRows.length ? (
             <ProtocolList rows={draftRows} />
           ) : (
             <EmptyState icon={<FilePen />} title="Nic rozpracovaného" text="Rozpracované protokoly najdete tady a můžete v nich pokračovat." />
           )}
-        </Card>
-        <Card>
-          <CardTitle className="mb-4 flex items-center gap-2">
-            <BellRing className="size-5 text-primary-600" /> Blížící se termíny
-          </CardTitle>
+        </section>
+        <section>
+          <CardTitle className="mb-3">Blížící se termíny</CardTitle>
           {due.length ? (
             <DueList rows={due} canPlan={canPlan} />
           ) : (
@@ -116,40 +128,20 @@ export default async function PrehledPage({ searchParams }: PageProps<"/app">) {
               text="Tady uvidíte kontroly, které klientům propadnou do 60 dnů."
             />
           )}
-        </Card>
-        <Card>
-          <CardTitle className="mb-4 flex items-center gap-2">
-            <CalendarDays className="size-5 text-primary-600" /> Dnes a zítra
-          </CardTitle>
-          {soonJobs.length ? (
-            <div className="space-y-3">
-              {soonJobs.map((j) => (
-                <div key={j.id}>
-                  <p className="mb-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">{dayLabel(pragueParts(j.scheduled_at).date)}</p>
-                  <JobCard job={j} canStart={access.canCreate} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <EmptyState icon={<CalendarDays />} title="Žádné zakázky" text="Naplánované zakázky na dnešek a zítřek uvidíte tady." />
-          )}
-          <Link href="/app/zakazky" className="mt-3 inline-block text-sm font-semibold text-primary-700 hover:underline">Všechny zakázky →</Link>
-        </Card>
-        <Card className="space-y-4">
-          <CardTitle className="flex items-center gap-2">
-            <Timer className="size-5 text-primary-600" /> Tento měsíc
-          </CardTitle>
+        </section>
+        <section>
+          <CardTitle className="mb-3">Tento měsíc</CardTitle>
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-muted p-4">
+            <div className="rounded-2xl border bg-white p-4">
               <p className="text-3xl font-extrabold text-primary-900">{monthCount ?? 0}</p>
               <p className="text-sm text-muted-foreground">protokolů</p>
             </div>
-            <div className="rounded-xl bg-muted p-4">
+            <div className="rounded-2xl border bg-white p-4">
               <p className="text-3xl font-extrabold text-primary-900">{Math.round(((monthCount ?? 0) * APP.minutesSavedPerProtocol) / 60)} h</p>
               <p className="text-sm text-muted-foreground">ušetřeno (odhad)</p>
             </div>
           </div>
-          <div className="rounded-xl border p-4 text-sm">
+          <div className="mt-3 rounded-2xl border bg-white p-4 text-sm">
             <p className="font-semibold text-primary-900">Tarif: {PLAN_LABEL[org.plan]}</p>
             {org.plan === "trial" && (
               <p className="text-muted-foreground">
@@ -160,7 +152,7 @@ export default async function PrehledPage({ searchParams }: PageProps<"/app">) {
               Spravovat předplatné
             </Link>
           </div>
-        </Card>
+        </section>
       </div>
     </div>
   );

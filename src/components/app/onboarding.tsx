@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, ChevronRight, Sparkles } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { createDemoAction, deleteDemoAction, finishOnboardingAction } from "@/lib/actions/demo";
@@ -17,11 +17,11 @@ export function Onboarding({ company, signature, demo, realProtocol }: { company
   ];
   const doneCount = steps.filter((s) => s.done).length;
   return (
-    <Card className="border-2 border-accent-100">
+    <Card className="">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-primary-900">
-            <Sparkles className="size-5 text-accent-600" aria-hidden /> Začínáme
+            Začínáme
           </h2>
           <p className="text-sm text-muted-foreground">Hotovo {doneCount} ze {steps.length} kroků</p>
         </div>
@@ -32,13 +32,13 @@ export function Onboarding({ company, signature, demo, realProtocol }: { company
       <div className="mb-4 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
         <div className="h-full rounded-full bg-accent-600" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
       </div>
-      <ol className="space-y-2">
+      <ol>
         {steps.map((s, i) => (
-          <li key={s.title} className={cn("flex items-center gap-3 rounded-xl p-3", s.done ? "bg-ok-50" : "bg-muted")}>
-            <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold", s.done ? "bg-ok-600 text-white" : "bg-white text-primary-800")}>
+          <li key={s.title} className={cn("flex flex-wrap items-center gap-3 border-t py-3 sm:flex-nowrap")}>
+            <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold", s.done ? "bg-ok-600 text-white" : "bg-primary-50 text-primary-800")}>
               {s.done ? <Check className="size-4" aria-label="Hotovo" /> : i + 1}
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-3/5">
               <p className={cn("font-semibold", s.done && "text-muted-foreground line-through")}>{s.title}</p>
               {!s.done && <p className="text-sm text-muted-foreground">{s.text}</p>}
             </div>
@@ -48,7 +48,7 @@ export function Onboarding({ company, signature, demo, realProtocol }: { company
                   <Button size="sm">{s.cta}</Button>
                 </form>
               ) : (
-                <Link href={s.href!} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-bold text-primary-800 hover:bg-white">
+                <Link href={s.href!} className="inline-flex h-12 shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-bold text-primary-800 hover:bg-white">
                   {s.cta} <ChevronRight className="size-4" aria-hidden />
                 </Link>
               ))}

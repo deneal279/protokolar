@@ -9,7 +9,7 @@ export function PhoneMockup() {
     ["PG 6 – sklad", "ok"],
   ] as const;
   return (
-    <div className="relative mx-auto w-[280px] rounded-[2.5rem] border-[10px] border-primary-900 bg-white shadow-2xl" aria-hidden>
+    <div className="relative w-[280px] rounded-[2.5rem] border-[8px] border-[#05101f] bg-white text-foreground ring-1 ring-white/25" aria-hidden>
       <div className="mx-auto mt-2 h-1.5 w-16 rounded-full bg-primary-100" />
       <div className="space-y-3 p-4 text-left">
         <p className="text-xs font-semibold text-muted-foreground">Pekárna U Mlýna · 14 přístrojů</p>
@@ -30,12 +30,12 @@ export function PhoneMockup() {
             </li>
           ))}
         </ul>
-        <div className="rounded-xl border border-accent-100 bg-accent-50 p-2.5 text-xs text-accent-700">
+        <div className="rounded-xl border border-warn-300 bg-warn-50 p-2.5 text-xs text-foreground">
           <p className="flex items-center gap-1 font-bold"><Sparkles className="size-3.5" />Návrh AI</p>
           Manometr v červeném poli, přístroj není natlakován. Opravit a znovu naplnit.
         </div>
         <div className="flex gap-2">
-          <span className="flex flex-1 items-center justify-center gap-1 rounded-lg border-2 border-primary-800 py-2 text-xs font-bold text-primary-800"><PenLine className="size-3.5" />Podpis</span>
+          <span className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-primary-800/40 py-2 text-xs font-bold text-primary-800"><PenLine className="size-3.5" />Podpis</span>
           <span className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-accent-600 py-2 text-xs font-bold text-white"><Send className="size-3.5" />Odeslat</span>
         </div>
       </div>

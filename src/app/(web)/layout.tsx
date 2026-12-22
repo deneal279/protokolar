@@ -7,14 +7,15 @@ import { templateList } from "@/templates/registry";
 export default function WebLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 bg-primary-900 text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
-          <Logo />
+          <Logo light />
           <nav className="flex items-center gap-1 sm:gap-2" aria-label="Hlavní menu">
-            <Link href="/#obory" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline md:block">Obory</Link>
-            <Link href="/#jak-to-funguje" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline md:block">Jak to funguje</Link>
-            <Link href="/cenik" className="hidden px-3 text-sm font-semibold text-primary-800 hover:underline sm:block">Ceník</Link>
-            <Link href="/prihlaseni" className={buttonVariants({ variant: "ghost", size: "sm", className: "px-2 sm:px-4" })}>
+            <Link href="/#obory" className="hidden px-3 text-sm font-semibold text-primary-100 hover:text-white md:block">Obory</Link>
+            <Link href="/#jak-to-funguje" className="hidden px-3 text-sm font-semibold text-primary-100 hover:text-white md:block">Jak to funguje</Link>
+            <Link href="/aplikace" className="hidden px-3 text-sm font-semibold text-primary-100 hover:text-white md:block">Do telefonu</Link>
+            <Link href="/cenik" className="hidden px-3 text-sm font-semibold text-primary-100 hover:text-white sm:block">Ceník</Link>
+            <Link href="/prihlaseni" className={buttonVariants({ variant: "ghost", size: "sm", className: "px-2 text-white hover:bg-white/10 sm:px-4" })}>
               Přihlásit
             </Link>
             <Link href="/registrace" className={buttonVariants({ size: "sm", className: "px-3 sm:px-4" })}>
@@ -43,6 +44,7 @@ export default function WebLayout({ children }: LayoutProps<"/">) {
             <p className="mb-3 font-bold text-white">Služba</p>
             <ul className="space-y-2">
               <li><Link href="/cenik" className="hover:underline">Ceník</Link></li>
+              <li><Link href="/aplikace" className="hover:underline">Aplikace do telefonu</Link></li>
               <li><Link href="/registrace" className="hover:underline">Registrace</Link></li>
               <li><Link href="/prihlaseni" className="hover:underline">Přihlášení</Link></li>
             </ul>

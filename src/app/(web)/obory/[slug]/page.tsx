@@ -7,6 +7,7 @@ import { TRIAL } from "@/config/pricing";
 import { TEMPLATES, TEMPLATE_SLUGS, templateList, type TemplateSlug } from "@/templates/registry";
 import { TEMPLATE_WEB } from "@/templates/web";
 import { TemplateIcon } from "@/components/template-icon";
+import { Sheet } from "@/components/web/sheet";
 import { Section } from "@/components/web/section";
 import { Faq, FaqJsonLd } from "@/components/web/faq";
 import { PricingTable } from "@/components/web/pricing-table";
@@ -34,29 +35,33 @@ export default async function OborPage({ params }: PageProps<"/obory/[slug]">) {
   return (
     <>
       <FaqJsonLd items={w.faq} />
-      <section className="bg-gradient-to-b from-primary-50 to-white">
-        <div className="mx-auto max-w-4xl px-4 py-14 text-center sm:py-20">
-          <span className="mx-auto mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-accent-50 text-accent-600">
-            <TemplateIcon name={t.icon} className="size-7" aria-hidden />
-          </span>
-          <p className="text-sm font-bold tracking-wide text-accent-700 uppercase">{t.name}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-primary-900 sm:text-5xl">{w.headline}</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg text-muted-foreground">{w.intro}</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/registrace" className={buttonVariants({ size: "lg" })}>
-              Vyzkoušet {TRIAL.days} dní zdarma
-            </Link>
-            <a href={`/ukazky/${slug}.pdf`} target="_blank" rel="noopener" className={buttonVariants({ size: "lg", variant: "outline" })}>
-              <FileText aria-hidden /> Ukázka PDF
-            </a>
+      <section className="overflow-hidden bg-primary-900 text-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-10 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
+          <div className="lg:pt-6 lg:pb-20">
+            <p className="flex items-center gap-2 font-semibold text-primary-200">
+              <TemplateIcon name={t.icon} className="size-5" aria-hidden /> {t.name}
+            </p>
+            <h1 className="mt-3 text-4xl leading-[1.1] font-bold sm:text-5xl">{w.headline}</h1>
+            <p className="mt-5 max-w-xl text-lg text-primary-100">{w.intro}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/registrace" className={buttonVariants({ size: "lg" })}>
+                Vyzkoušet {TRIAL.days} dní zdarma
+              </Link>
+              <a href={`/ukazky/${slug}.pdf`} target="_blank" rel="noopener" className={buttonVariants({ size: "lg", variant: "ghost", className: "px-0 text-white hover:bg-white/10 sm:px-4" })}>
+                <FileText aria-hidden /> Ukázka PDF
+              </a>
+            </div>
+            <p className="mt-4 text-primary-200">{w.audience}</p>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">{w.audience}</p>
+          <div className="h-64 sm:h-96 lg:h-[520px]">
+            <Sheet slug={slug} priority className="mx-auto w-full max-w-md" />
+          </div>
         </div>
       </section>
 
       <Section>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border bg-white p-6">
+        <div className="grid gap-10 lg:grid-cols-2">
+          <div className="border-t-2 border-border pt-5">
             <h2 className="text-xl font-extrabold text-primary-900">Dnes</h2>
             <ul className="mt-4 space-y-3">
               {w.pains.map((p) => (
@@ -67,7 +72,7 @@ export default async function OborPage({ params }: PageProps<"/obory/[slug]">) {
               ))}
             </ul>
           </div>
-          <div className="rounded-2xl border-2 border-ok-600 bg-ok-50 p-6">
+          <div className="border-t-2 border-primary-900 pt-5">
             <h2 className="text-xl font-extrabold text-primary-900">S aplikací</h2>
             <ul className="mt-4 space-y-3">
               <li className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-ok-600" aria-hidden />Protokol hotový a podepsaný přímo na místě.</li>
@@ -81,7 +86,7 @@ export default async function OborPage({ params }: PageProps<"/obory/[slug]">) {
       <Section className="bg-muted" title={`Co umí šablona ${t.name.toLowerCase()}`}>
         <div className="grid gap-5 sm:grid-cols-2">
           {w.features.map((f) => (
-            <div key={f.title} className="rounded-2xl bg-white p-6 shadow-sm">
+            <div key={f.title} className="border-t pt-5">
               <h3 className="font-extrabold text-primary-900">{f.title}</h3>
               <p className="mt-1 text-muted-foreground">{f.text}</p>
             </div>
@@ -90,9 +95,7 @@ export default async function OborPage({ params }: PageProps<"/obory/[slug]">) {
       </Section>
 
       <Section title="Časté dotazy">
-        <div className="mx-auto max-w-3xl">
-          <Faq items={w.faq} />
-        </div>
+        <Faq items={w.faq} />
       </Section>
 
       <Section className="bg-muted" title="Ceník" lead="Stejný pro všechny obory. Všech 5 šablon je v ceně.">
@@ -100,7 +103,7 @@ export default async function OborPage({ params }: PageProps<"/obory/[slug]">) {
       </Section>
 
       <Section title="Další obory">
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="-ml-5 flex flex-wrap gap-1">
           {templateList()
             .filter((o) => o.slug !== slug)
             .map((o) => (
