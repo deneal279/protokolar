@@ -56,7 +56,7 @@ export default async function SmazatPage({ searchParams }: PageProps<"/app/nasta
               <Field label={`Pro potvrzení opište název firmy: ${org.name}`} htmlFor="nazev">
                 <Input id="nazev" name="nazev" required autoComplete="off" />
               </Field>
-              <Button variant="danger">Nevratně smazat firmu a všechna data</Button>
+              <Button variant="danger" className="h-auto min-h-12 py-2 whitespace-normal">Nevratně smazat firmu a všechna data</Button>
             </form>
           </Card>
         )}

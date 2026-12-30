@@ -58,7 +58,7 @@ export default async function UzivatelePage({ searchParams }: PageProps<"/app/na
         <ul className="divide-y">
           {members.map((x) => (
             <li key={x.user_id} className="flex flex-wrap items-center gap-3 py-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-52">
                 <p className="font-semibold">{x.profiles?.full_name || x.profiles?.email}{x.user_id === user.id && " (vy)"}</p>
                 <p className="text-sm text-muted-foreground">{x.profiles?.email}</p>
               </div>
@@ -129,7 +129,7 @@ export default async function UzivatelePage({ searchParams }: PageProps<"/app/na
             </Alert>
           ) : (
             <form action={inviteAction} className="flex flex-col gap-3 sm:flex-row">
-              <Input name="email" type="email" required placeholder="kolega@firma.cz" aria-label="E-mail kolegy" className="flex-1" />
+              <Input name="email" type="email" required placeholder="kolega@firma.cz" aria-label="E-mail kolegy" className="sm:flex-1" />
               <Select name="role" defaultValue="technician" className="sm:w-40" aria-label="Role">
                 <option value="technician">Technik</option>
                 <option value="owner">Majitel</option>

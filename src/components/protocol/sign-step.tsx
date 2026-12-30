@@ -172,7 +172,7 @@ export function SignStep(props: {
             <Input id="customer_name" className="mb-3" placeholder={props.defaultCustomerName ? `Např. jednatel ${props.defaultCustomerName}` : "Jméno a příjmení"} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
             <SignaturePad onChange={(b) => setDrafts((d) => ({ ...d, customer: b }))} />
             {props.parties.customerAbsentAllowed && (
-              <Button variant="link" className="mt-2" onClick={() => props.onAbsentChange(true, `${props.parties.customer} nebyl(a) přítomen(a).`)}>
+              <Button variant="link" className="mt-2 h-auto min-h-12 text-left whitespace-normal" onClick={() => props.onAbsentChange(true, `${props.parties.customer} nebyl(a) přítomen(a).`)}>
                 {props.parties.customer} není přítomen(a)
               </Button>
             )}

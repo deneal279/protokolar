@@ -17,7 +17,7 @@ export default async function MojeUdajePage() {
   return (
     <>
       <PageHeader title="Moje údaje a podpis" subtitle={user.email ?? undefined} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle className="mb-4">Údaje do protokolů</CardTitle>
           <ProfileForm

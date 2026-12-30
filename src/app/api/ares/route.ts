@@ -11,7 +11,9 @@ export async function GET(req: NextRequest) {
     const res = await fetch(
       `https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/${padded}`,
       { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000), next: { revalidate: 86400 } },
-    );
+    ).catch(() => {
+      throw new ApiError(502, "ARES teď neodpovídá. Vyplňte prosím údaje ručně.");
+    });
     if (res.status === 404) throw new ApiError(404, "Firmu s tímto IČO jsme v ARES nenašli.");
     if (!res.ok) throw new ApiError(502, "ARES teď neodpovídá. Vyplňte prosím údaje ručně.");
     const j = await res.json();

@@ -22,7 +22,7 @@ export default async function VzhledPdfPage({ searchParams }: PageProps<"/app/na
       <PageHeader title="Vzhled PDF" subtitle="Barva, logo a patička protokolů" />
       {sp.ulozeno && <Alert tone="ok" className="mb-4">Uloženo. Projeví se na nově podepsaných protokolech.</Alert>}
       {sp.chyba === "role" && <Alert tone="danger" className="mb-4">Vzhled může měnit jen majitel.</Alert>}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <form action={savePdfSettingsAction} className="space-y-5">
             <fieldset disabled={!isOwner}>

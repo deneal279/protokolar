@@ -344,8 +344,8 @@ export function ItemEditor({
                   <Label htmlFor={`dm-${idx}`}>Opatření</Label>
                   <Textarea id={`dm-${idx}`} rows={2} value={d.measure} onChange={(e) => updateDefect(idx, { measure: e.target.value })} />
                 </div>
-                <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-                  <div>
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="min-w-0 flex-1 basis-40">
                     <Label htmlFor={`dt-${idx}`}>Termín odstranění</Label>
                     <Input id={`dt-${idx}`} type="date" value={d.deadline ?? ""} onChange={(e) => updateDefect(idx, { deadline: e.target.value || null })} />
                   </div>
@@ -363,7 +363,7 @@ export function ItemEditor({
         {/* Údaje přístroje */}
         <section className="rounded-2xl bg-white p-4 shadow-sm">
           <h3 className="mb-3 font-bold text-primary-900">{eq.texts.dataTitle}</h3>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {eq.fields.map((f) => (
               <FieldInput
                 key={f.key}

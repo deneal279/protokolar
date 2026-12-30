@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 export function PricingTable() {
   return (
     <>
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {Object.values(PLANS).map((p) => (
           <div key={p.id} className={cn("relative flex flex-col rounded-2xl border bg-white p-6", p.recommended && "border-2 border-primary-900")}>
             {p.recommended && (

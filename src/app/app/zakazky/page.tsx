@@ -63,7 +63,7 @@ export default async function ZakazkyPage({ searchParams }: PageProps<"/app/zaka
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <section aria-labelledby="planned">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="planned" className="text-lg font-extrabold text-primary-900">{history ? "Hotové a zrušené" : "Naplánované"}</h2>

@@ -37,7 +37,7 @@ export default async function KlientPage({ params }: PageProps<"/app/klienti/[id
           </Link>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr]">
         <Card className="space-y-3">
           <CardTitle>Kontakt</CardTitle>
           {client.contact_person && <p className="font-medium">{client.contact_person}</p>}

@@ -132,7 +132,7 @@ export default async function ProtokolPage({ params }: PageProps<"/app/protokoly
         </Alert>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1fr]">
         <Card>
           <CardTitle className="mb-3">Odeslat zákazníkovi</CardTitle>
           <SendForm id={id} to={client?.email ?? ""} subject={subject} body={body} sentTo={protocol.sent_to} />
@@ -169,11 +169,11 @@ export default async function ProtokolPage({ params }: PageProps<"/app/protokoly
           </Card>
           <Card>
             <CardTitle className="mb-3">Další kroky</CardTitle>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               {access.canCreate && (
                 <form action={duplicateProtocolAction}>
                   <input type="hidden" name="id" value={id} />
-                  <button className={buttonVariants({ variant: "outline", className: "w-full justify-start" })}>
+                  <button className={buttonVariants({ variant: "outline", className: "h-auto min-h-12 w-full justify-start py-2 text-left whitespace-normal" })}>
                     <Copy /> {tpl.nextDue.months !== null ? "Nová kontrola stejného objektu" : "Nový protokol pro stejný objekt"}
                   </button>
                 </form>
@@ -181,7 +181,7 @@ export default async function ProtokolPage({ params }: PageProps<"/app/protokoly
               {access.canCreate && newer.length === 0 && (
                 <form action={createRevisionAction}>
                   <input type="hidden" name="id" value={id} />
-                  <button className={buttonVariants({ variant: "ghost", className: "w-full justify-start" })}>
+                  <button className={buttonVariants({ variant: "ghost", className: "h-auto min-h-12 w-full justify-start py-2 text-left whitespace-normal" })}>
                     <PenLine /> Opravit chybu (vytvoří novou verzi)
                   </button>
                 </form>

@@ -42,7 +42,9 @@ export async function sendEmail(opts: {
 
 /** Jednoduché HTML z textu (zachová odstavce). */
 export function textToHtml(text: string, footerHtml = "") {
-  const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    // odkazy udělat klikací ve všech poštovních programech (bez tečky či čárky za adresou)
+    .replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, (u) => `<a href="${u.replace(/"/g, "%22")}" style="color:#1d4ed8">${u}</a>`);
   return `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0f172a">${esc
     .split(/\n{2,}/)
     .map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)

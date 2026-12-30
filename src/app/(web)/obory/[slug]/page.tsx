@@ -60,7 +60,7 @@ export default async function OborPage({ params }: PageProps<"/obory/[slug]">) {
       </section>
 
       <Section>
-        <div className="grid gap-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <div className="border-t-2 border-border pt-5">
             <h2 className="text-xl font-extrabold text-primary-900">Dnes</h2>
             <ul className="mt-4 space-y-3">
@@ -84,7 +84,7 @@ export default async function OborPage({ params }: PageProps<"/obory/[slug]">) {
       </Section>
 
       <Section className="bg-muted" title={`Co umí šablona ${t.name.toLowerCase()}`}>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {w.features.map((f) => (
             <div key={f.title} className="border-t pt-5">
               <h3 className="font-extrabold text-primary-900">{f.title}</h3>

@@ -1,3 +1,4 @@
+import { APP } from "@/config/app";
 import type { Metadata } from "next";
 import { getAppContext } from "@/lib/session";
 import { PageHeader } from "@/components/app/page-header";
@@ -20,7 +21,7 @@ export default async function EmailyPage({ searchParams }: PageProps<"/app/nasta
       {sp.ulozeno && <Alert tone="ok" className="mb-4">Uloženo.</Alert>}
       {sp.chyba === "role" && <Alert tone="danger" className="mb-4">Texty může měnit jen majitel.</Alert>}
       <Alert className="mb-4">
-        E-mail odchází jako „{org.name} přes aplikaci“, odpovědi zákazníků chodí technikovi. Před odesláním jde text vždy ještě upravit.
+        E-mail odchází jako „{org.name} přes {APP.name}“, odpovědi zákazníků chodí technikovi. Před odesláním jde text vždy ještě upravit.
         Proměnné: <code>{"{datum} {cislo} {objekt} {firma} {technik} {pristi_kontrola}"}</code>. Prázdné pole = výchozí text.
       </Alert>
       <form action={saveEmailTextsAction} className="space-y-4">

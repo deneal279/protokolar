@@ -30,7 +30,7 @@ export default async function ZakazkaPage({ params, searchParams }: PageProps<"/
     <>
       <PageHeader title="Zakázka" subtitle={`${job.clients?.name ?? ""} · ${job.sites?.name ?? ""}`} />
       {typeof sp.chyba === "string" && <Alert tone="danger" className="mb-4">{sp.chyba}</Alert>}
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-4">
           <JobCard job={job} canStart={access.canCreate} />
           {protocol && (

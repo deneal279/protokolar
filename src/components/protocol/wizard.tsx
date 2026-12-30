@@ -235,7 +235,7 @@ export function ProtocolWizard(props: WizardProps) {
                 );
               })}
             </ul>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button variant="outline" onClick={addItem} className="h-14">
                 <Plus /> {tpl.equipment.texts.add}
               </Button>
@@ -448,7 +448,7 @@ function ReviewStep({
         <div key={sec.key} className="rounded-2xl border bg-white p-4">
           <h3 className="font-bold text-primary-900">{sec.title}</h3>
           {sec.description && <p className="mt-1 text-sm text-muted-foreground">{sec.description}</p>}
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {sec.fields.map((f) => (
                 <FieldInput
                   key={f.key}

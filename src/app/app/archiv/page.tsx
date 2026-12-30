@@ -47,7 +47,7 @@ export default async function ArchivPage({ searchParams }: PageProps<"/app/archi
   return (
     <>
       <PageHeader title="Archiv" subtitle="Všechny vaše protokoly" />
-      <form className="mb-5 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
+      <form className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]" role="search">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={q} placeholder="Číslo, klient, adresa…" className="pl-12" aria-label="Hledat" />

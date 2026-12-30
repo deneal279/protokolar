@@ -62,7 +62,7 @@ export default async function VyberObjektuPage({ params, searchParams }: PagePro
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle className="mb-3">Stávající klient</CardTitle>
           <form className="relative mb-3" role="search">

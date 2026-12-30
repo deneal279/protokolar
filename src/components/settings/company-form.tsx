@@ -45,7 +45,7 @@ export function CompanyForm({ initial, disabled }: { initial: Company; disabled:
         <Field label="Název firmy / jméno" htmlFor="name">
           <Input id="name" name="name" required value={v.name} onChange={set("name")} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="DIČ" htmlFor="dic"><Input id="dic" name="dic" value={v.dic} onChange={set("dic")} /></Field>
           <Field label="Web" htmlFor="web"><Input id="web" name="web" value={v.web} onChange={set("web")} placeholder="www.firma.cz" /></Field>
         </div>
@@ -54,7 +54,7 @@ export function CompanyForm({ initial, disabled }: { initial: Company; disabled:
           <Field label="Obec" htmlFor="city"><Input id="city" name="city" value={v.city} onChange={set("city")} /></Field>
           <Field label="PSČ" htmlFor="zip"><Input id="zip" name="zip" inputMode="numeric" value={v.zip} onChange={set("zip")} /></Field>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Telefon" htmlFor="phone" hint="Uvádí se v protokolu a v připomínkách zákazníkům.">
             <Input id="phone" name="phone" type="tel" value={v.phone} onChange={set("phone")} />
           </Field>

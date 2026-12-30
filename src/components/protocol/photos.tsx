@@ -68,7 +68,7 @@ export function PhotoStrip({ photos, onDelete }: { photos: PhotoView[]; onDelete
   if (!photos.length) return null;
   return (
     <>
-      <ul className="flex gap-2 overflow-x-auto pb-1">
+      <ul className="flex gap-3 overflow-x-auto pt-2 pr-2 pb-1">
         {photos.map((p, i) => (
           <li key={p.id} className="relative shrink-0">
             <button type="button" onClick={() => setOpen(p)} className="block">

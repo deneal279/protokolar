@@ -132,3 +132,11 @@ end;
 $$;
 revoke execute on function public.log_app_error(text, text, text) from public, authenticated, anon;
 grant execute on function public.log_app_error(text, text, text) to service_role;
+
+-- ---------------------------------------------------------------------
+-- Vazba členství → profil. Bez ní API neumí vypsat jména členů firmy.
+-- Odložená kontrola: při registraci vzniká členství dřív než profil.
+-- ---------------------------------------------------------------------
+alter table public.memberships
+  add constraint memberships_profile_fkey foreign key (user_id) references public.profiles(id)
+  on delete cascade deferrable initially deferred;

@@ -133,12 +133,13 @@ export async function processDueReminders(admin: SupabaseClient, today = pragueT
     try {
       await sendEmail({
         to,
-        subject: `Blížící se kontroly (${techRows.length + clientSentRows.length}) – ${APP.name}`,
+        subject: `Blížící se kontroly (${new Set([...techRows, ...clientSentRows].map(line)).size}) – ${APP.name}`,
         text: parts.join("\n\n"),
         html: textToHtml(parts.join("\n\n")),
       });
       report.technicianDigests++;
-    } catch {
+    } catch (e) {
+      console.error("[souhrn pro firmu]", e);
       if (techRows.length) await admin.from("reminders").update({ status: "pending", sent_at: null }).in("id", techRows.map((r) => r.id));
       report.failed++;
     }

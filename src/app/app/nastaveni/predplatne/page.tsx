@@ -113,7 +113,7 @@ export default async function PredplatnePage({ searchParams }: PageProps<"/app/n
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {Object.values(PLANS).map((p) => {
           const price = yearly ? yearlyPrice(p.monthly!) : p.monthly!;
           const current = subscribed && org.plan === p.id && org.billing_interval === interval;

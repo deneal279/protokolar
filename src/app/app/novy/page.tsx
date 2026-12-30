@@ -11,7 +11,7 @@ export default function NovyProtokolPage() {
   return (
     <>
       <PageHeader title="Nový protokol" subtitle="Vyberte, jaký protokol chcete vytvořit." />
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {templateList().map((t) => {
           const inner = (
             <>

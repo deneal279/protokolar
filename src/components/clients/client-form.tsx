@@ -89,7 +89,7 @@ export function ClientForm({
         <Input id="name" name="name" required value={v.name ?? ""} onChange={set("name")} />
       </Field>
       {v.kind === "company" && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="DIČ" htmlFor="dic">
             <Input id="dic" name="dic" value={v.dic ?? ""} onChange={set("dic")} />
           </Field>
@@ -98,7 +98,7 @@ export function ClientForm({
           </Field>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="E-mail" htmlFor="email" hint="Sem pošleme hotový protokol.">
           <Input id="email" name="email" type="email" inputMode="email" value={v.email ?? ""} onChange={set("email")} />
         </Field>

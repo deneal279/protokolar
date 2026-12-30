@@ -56,7 +56,7 @@ export default async function ObjektPage({ params }: PageProps<"/app/objekty/[id
       {access.canCreate && (
         <Card className="mb-6">
           <CardTitle className="mb-3">Nový protokol pro tento objekt</CardTitle>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {templateList().map((t) => (
               <form key={t.slug} action={startProtocolAction}>
                 <input type="hidden" name="template" value={t.slug} />
@@ -75,7 +75,7 @@ export default async function ObjektPage({ params }: PageProps<"/app/objekty/[id
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle className="mb-3">Zařízení</CardTitle>
           {byTemplate.size === 0 && (

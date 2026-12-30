@@ -19,7 +19,7 @@ export default async function FirmaPage() {
     <>
       <PageHeader title="Firma" subtitle="Údaje, které se tisknou na protokoly" />
       {!isOwner && <Alert className="mb-4">Údaje firmy může měnit jen majitel.</Alert>}
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <CompanyForm
             disabled={!isOwner}

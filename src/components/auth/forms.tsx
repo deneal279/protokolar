@@ -29,7 +29,7 @@ export function SignUpForm({ email, invited }: { email?: string; invited?: strin
         <Input id="full_name" name="full_name" autoComplete="name" required />
       </Field>
       {invited ? (
-        <Alert tone="ok">Připojíte se do firmy {invited}. Registrujte se e-mailem, na který přišla pozvánka.</Alert>
+        <Alert tone="ok">Připojíte se do firmy {invited.replace(/\.$/, "")}. Registrujte se e-mailem, na který přišla pozvánka.</Alert>
       ) : (
         <Field label="Název firmy (nepovinné)" htmlFor="company_name" hint="Jste OSVČ? Klidně nechte prázdné.">
           <Input id="company_name" name="company_name" autoComplete="organization" />
