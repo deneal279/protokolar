@@ -1,5 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import { reportError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { accessState, loadCredits, type Organization } from "@/lib/session";
 
@@ -30,10 +32,11 @@ export function requireCanCreate(access: ReturnType<typeof accessState>) {
     throw new ApiError(402, "Účet je v režimu jen pro čtení. Pro další práci vyberte prosím tarif.");
 }
 
-export function apiError(err: unknown) {
+export async function apiError(err: unknown) {
   if (err instanceof ApiError) return NextResponse.json({ error: err.message }, { status: err.status });
   const userMessage = (err as { userMessage?: string })?.userMessage;
   if (userMessage) return NextResponse.json({ error: userMessage }, { status: 502 });
-  console.error(err);
+  if (err instanceof ZodError) return NextResponse.json({ error: "Neplatný požadavek. Obnovte prosím stránku." }, { status: 400 });
+  await reportError("Server (API)", err);
   return NextResponse.json({ error: "Něco se nepovedlo. Zkuste to prosím znovu." }, { status: 500 });
 }

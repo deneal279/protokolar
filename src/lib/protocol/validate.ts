@@ -14,7 +14,7 @@ const empty = (v: unknown) => v === null || v === undefined || (typeof v === "st
 /** Co ještě chybí, aby šlo protokol podepsat. Stejná pravidla v prohlížeči i na serveru. */
 export function validateProtocol(
   tpl: TemplateConfig,
-  p: { data: Record<string, unknown>; ai_meta: Record<string, FieldMeta>; next_due_date: string | null },
+  p: { data: Record<string, unknown>; ai_meta: Record<string, FieldMeta>; inspection_date: string; next_due_date: string | null },
   items: Pick<ProtocolItem, "id" | "position" | "result" | "data" | "ai_meta" | "defects">[],
 ): Problem[] {
   const problems: Problem[] = [];
@@ -45,6 +45,7 @@ export function validateProtocol(
       if (m && m.confidence === "low" && !m.confirmed)
         problems.push({ step: "review", field: f.key, message: `Potvrďte „${f.label}“ (žluté pole).` });
     }
+  if (!p.inspection_date) problems.push({ step: "review", field: "inspection_date", message: `Vyplňte „${tpl.dateLabel}“.` });
   if (tpl.nextDue.months && !p.next_due_date)
     problems.push({ step: "review", field: "next_due_date", message: "Vyplňte termín příští kontroly." });
 

@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { reportError } from "@/lib/errors";
 import { AI } from "@/config/ai";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -84,6 +85,7 @@ export async function runStructured<S extends z.ZodType>(opts: {
   } catch (err) {
     await logUsage(opts, model, usage, false, err instanceof Error ? err.message : String(err));
     if (err instanceof AiError) throw err;
+    if (!(err instanceof Anthropic.APIConnectionError)) await reportError("AI (Claude)", err);
     if (err instanceof Anthropic.RateLimitError)
       throw new AiError("AI je teď přetížená. Zkuste to prosím za chvíli znovu.", err.message);
     if (err instanceof Anthropic.APIConnectionError || err instanceof Anthropic.APIConnectionTimeoutError)

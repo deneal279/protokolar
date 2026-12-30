@@ -39,3 +39,10 @@ export function dayLabel(date: string) {
   if (date === pragueDate(1)) return "Zítra";
   return new Intl.DateTimeFormat("cs-CZ", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 }
+
+/** Datum (YYYY-MM-DD) o daný počet měsíců později; 31. 1. + 1 měsíc = 28. 2. */
+export function addMonths(date: string, months: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+}

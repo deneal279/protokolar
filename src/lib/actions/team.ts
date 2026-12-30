@@ -48,7 +48,7 @@ export async function inviteAction(fd: FormData) {
     await sendEmail({ to: [email], subject: `Pozvánka do týmu ${org.name}`, text: body, html: textToHtml(body), replyTo: profile.email, fromName: org.name });
   } catch (e) {
     revalidatePath(PAGE);
-    back(`pozvano=${encodeURIComponent(email)}&email=${e instanceof EmailError ? "vypnuto" : "chyba"}`);
+    back(`pozvano=${encodeURIComponent(email)}&email=${e instanceof EmailError && e.message.includes("RESEND_API_KEY") ? "vypnuto" : "chyba"}`);
   }
   revalidatePath(PAGE);
   back(`pozvano=${encodeURIComponent(email)}`);

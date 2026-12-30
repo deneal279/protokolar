@@ -41,7 +41,7 @@ export default function ObchodniPodminkyPage() {
 
       <h2>5. Zrušení</h2>
       <p>
-        Předplatné lze kdykoli zrušit v aplikaci. Platí do konce zaplaceného období, poměrná část se nevrací. Po zrušení zůstává účet v režimu
+        Předplatné lze kdykoli zrušit v aplikaci. Celý účet i s daty lze smazat v Nastavení → Smazat účet. Platí do konce zaplaceného období, poměrná část se nevrací. Po zrušení zůstává účet v režimu
         jen pro čtení a uživatel si může stáhnout své protokoly. [OVĚŘIT] Data účtu bez předplatného provozovatel smaže po 24 měsících od konce
         posledního předplatného, předem na to upozorní e-mailem.
       </p>
@@ -65,7 +65,20 @@ export default function ObchodniPodminkyPage() {
         osobních údajů. Podrobnosti v dokumentu Ochrana osobních údajů.
       </p>
 
-      <h2>9. Změny podmínek a závěr</h2>
+      <h2>9. Zpracování osobních údajů pro uživatele (čl. 28 GDPR)</h2>
+      <p>Uživatel je správcem osobních údajů svých zákazníků, provozovatel jejich zpracovatelem. Tento bod je smlouvou o zpracování. [OVĚŘIT]</p>
+      <ul>
+        <li>Předmět a účel: vedení, podpis, odeslání a archivace protokolů a připomínek. Doba: po dobu trvání účtu.</li>
+        <li>Údaje: jméno, adresa, kontakty, IČO, podpis, fotky a obsah protokolů zákazníků uživatele a osob u kontroly přítomných.</li>
+        <li>Provozovatel zpracovává údaje jen podle pokynů uživatele daných používáním aplikace a zavazuje k mlčenlivosti všechny, kdo k nim mají přístup.</li>
+        <li>Provozovatel údaje chrání šifrovaným přenosem, oddělením dat firem, řízením přístupu a zálohováním.</li>
+        <li>Uživatel souhlasí se zapojením dalších zpracovatelů uvedených v dokumentu Ochrana osobních údajů. O změně ho provozovatel informuje nejméně 30 dní předem a uživatel může vznést námitku.</li>
+        <li>Provozovatel pomáhá uživateli vyřídit žádosti dotčených osob a bez zbytečného odkladu mu oznámí porušení zabezpečení.</li>
+        <li>Po skončení si uživatel může data stáhnout; smaže je sám v nastavení, nebo je smaže provozovatel podle bodu 5.</li>
+        <li>Provozovatel poskytne informace potřebné k doložení splnění těchto povinností a umožní přiměřený audit.</li>
+      </ul>
+
+      <h2>10. Změny podmínek a závěr</h2>
       <p>
         Provozovatel může podmínky měnit; o změně informuje e-mailem nejméně 30 dní předem. Pokud uživatel se změnou nesouhlasí, může
         předplatné zrušit. Vztahy se řídí právem České republiky.

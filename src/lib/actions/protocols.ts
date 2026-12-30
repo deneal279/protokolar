@@ -6,12 +6,9 @@ import { z } from "zod";
 import { getAppContext } from "@/lib/session";
 import { checkCanStartProtocol } from "@/lib/limits";
 import { getTemplate } from "@/templates";
-
-function addMonths(date: Date, months: number) {
-  const d = new Date(date);
-  d.setMonth(d.getMonth() + months);
-  return d.toISOString().slice(0, 10);
-}
+import { addMonths, pragueDate } from "@/lib/datetime";
+import { createAdminClient } from "@/lib/supabase/server";
+import { draftPdfPath } from "@/lib/pdf/paths";
 
 /** Založí rozpracovaný protokol pro objekt a přesměruje do průvodce. */
 export async function startProtocolAction(fd: FormData) {
@@ -50,7 +47,8 @@ export async function startProtocolAction(fd: FormData) {
       job_id: jobId,
       technician_id: user.id,
       created_by: user.id,
-      next_due_date: tpl.nextDue.months ? addMonths(new Date(), tpl.nextDue.months) : null,
+      inspection_date: pragueDate(),
+      next_due_date: tpl.nextDue.months ? addMonths(pragueDate(), tpl.nextDue.months) : null,
     })
     .select("id")
     .single();
@@ -103,7 +101,8 @@ export async function duplicateProtocolAction(fd: FormData) {
       site_id: src.site_id,
       technician_id: user.id,
       created_by: user.id,
-      next_due_date: tpl?.nextDue.months ? addMonths(new Date(), tpl.nextDue.months) : null,
+      inspection_date: pragueDate(),
+      next_due_date: tpl?.nextDue.months ? addMonths(pragueDate(), tpl.nextDue.months) : null,
     })
     .select("id")
     .single();
@@ -142,6 +141,7 @@ export async function createRevisionAction(fd: FormData) {
   redirect(`/app/protokoly/${copy.id}`);
 }
 
+/** Zkopíruje položky do nového protokolu; u opravy (keepResults) i výsledky, závady a fotky. */
 async function copyItems(
   supabase: Awaited<ReturnType<typeof getAppContext>>["supabase"],
   orgId: string,
@@ -151,29 +151,53 @@ async function copyItems(
 ) {
   const { data: items } = await supabase
     .from("protocol_items")
-    .select("equipment_id, position, result, data, defects, note")
+    .select("id, equipment_id, position, result, data, ai_meta, defects, note")
     .eq("protocol_id", fromId)
     .order("position");
   const keep = (items ?? []).filter((i) => keepResults || i.result !== "retired");
-  if (keep.length)
-    await supabase.from("protocol_items").insert(
+  const newId = new Map<string, string>(keep.map((i) => [i.id, crypto.randomUUID()]));
+  if (keep.length) {
+    const { error } = await supabase.from("protocol_items").insert(
       keep.map((i, idx) => ({
+        id: newId.get(i.id),
         org_id: orgId,
         protocol_id: toId,
         equipment_id: i.equipment_id,
         position: idx,
         data: i.data,
+        ai_meta: keepResults ? i.ai_meta : {},
         result: keepResults ? i.result : null,
         defects: keepResults ? i.defects : [],
         note: keepResults ? i.note : null,
       })),
     );
+    if (error) throw error;
+  }
+  if (!keepResults) return;
+  // Fotky: nová verze ukazuje na stejné soubory (původní protokol je má zamčené)
+  const { data: photos } = await supabase.from("photos").select("item_id, path, caption, kind, width, height, created_by, created_at").eq("protocol_id", fromId);
+  if (photos?.length) {
+    const { error } = await supabase
+      .from("photos")
+      .insert(photos.map((f) => ({ ...f, org_id: orgId, protocol_id: toId, item_id: f.item_id ? (newId.get(f.item_id) ?? null) : null })));
+    if (error) throw error;
+  }
 }
 
 export async function deleteDraftAction(fd: FormData) {
-  const { supabase } = await getAppContext();
+  const { supabase, org } = await getAppContext();
   const id = String(fd.get("id"));
-  await supabase.from("protocols").delete().eq("id", id).eq("status", "draft");
+  const [{ data: photos }, { data: sigs }] = await Promise.all([
+    supabase.from("photos").select("path").eq("protocol_id", id),
+    supabase.from("signatures").select("path").eq("protocol_id", id),
+  ]);
+  const { data: gone } = await supabase.from("protocols").delete().eq("id", id).eq("status", "draft").select("id");
+  if (gone?.length) {
+    // Uklidit soubory; ty, které patří i podepsanému protokolu, úložiště samo nepustí
+    const files = [...(photos ?? []), ...(sigs ?? [])].map((f) => f.path as string);
+    if (files.length) await supabase.storage.from("files").remove(files);
+    await createAdminClient().storage.from("files").remove([draftPdfPath(org.id, id)]);
+  }
   revalidatePath("/app");
   redirect("/app");
 }
@@ -191,10 +215,11 @@ const draftSchema = z.object({
   id: z.string().uuid(),
   data: z.record(z.string(), z.unknown()).optional(),
   ai_meta: metaSchema.optional(),
-  inspection_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  // prázdné = uživatel datum právě přepisuje; na server se neposílá
+  inspection_date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).transform((v) => v || undefined).optional(),
   next_due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   customer_absent: z.boolean().optional(),
-  customer_absent_note: z.string().max(1000).nullable().optional(),
+  customer_absent_note: z.string().max(5000).nullable().optional(),
 });
 
 export async function saveDraftAction(input: z.infer<typeof draftSchema>) {
@@ -209,9 +234,9 @@ export async function saveDraftAction(input: z.infer<typeof draftSchema>) {
 
 const defectSchema = z.object({
   code: z.string().max(50),
-  label: z.string().max(200),
-  description: z.string().max(2000),
-  measure: z.string().max(2000),
+  label: z.string().max(500),
+  description: z.string().max(20000),
+  measure: z.string().max(20000),
   deadline: z.string().nullable().optional(),
   photoIds: z.array(z.string()).optional(),
 });
@@ -225,7 +250,7 @@ const itemSchema = z.object({
   data: z.record(z.string(), z.unknown()),
   ai_meta: metaSchema,
   defects: z.array(defectSchema).max(30),
-  note: z.string().max(2000).nullable(),
+  note: z.string().max(20000).nullable(),
 });
 export type ItemInput = z.infer<typeof itemSchema>;
 
@@ -284,8 +309,12 @@ export async function addPhotoAction(input: {
 export async function deletePhotoAction(id: string) {
   const { supabase } = await getAppContext();
   const { data } = await supabase.from("photos").delete().eq("id", id).select("path").maybeSingle();
-  if (data?.path) await supabase.storage.from("files").remove([data.path]);
-  return { ok: true };
+  // Soubor může patřit i jiné verzi protokolu – pak ho nechat
+  if (data?.path) {
+    const { count } = await supabase.from("photos").select("id", { count: "exact", head: true }).eq("path", data.path);
+    if (!count) await supabase.storage.from("files").remove([data.path]);
+  }
+  return { ok: !!data };
 }
 
 export async function updatePhotoCaptionAction(id: string, caption: string) {
@@ -311,6 +340,6 @@ export async function saveSignatureAction(input: {
 
 export async function removeSignatureAction(protocolId: string, role: "technician" | "customer") {
   const { supabase } = await getAppContext();
-  await supabase.from("signatures").delete().eq("protocol_id", protocolId).eq("role", role);
-  return { ok: true };
+  const { error } = await supabase.from("signatures").delete().eq("protocol_id", protocolId).eq("role", role);
+  return { ok: !error };
 }

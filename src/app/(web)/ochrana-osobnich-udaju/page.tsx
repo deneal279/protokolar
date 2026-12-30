@@ -25,8 +25,8 @@ export default function OchranaPage() {
       <h2>3. Údaje zákazníků uživatelů (jsme zpracovatel)</h2>
       <p>
         Do protokolů zadávají uživatelé údaje svých zákazníků (jméno, adresa, e-mail, podpis, fotky). Správcem těchto údajů je uživatel
-        (technik nebo jeho firma), my je zpracováváme jen podle jeho pokynů a pro poskytování služby. Tento vztah upravuje zpracovatelská
-        doložka v obchodních podmínkách. [OVĚŘIT – doplnit zpracovatelskou smlouvu]
+        (technik nebo jeho firma), my je zpracováváme jen podle jeho pokynů a pro poskytování služby. Tento vztah upravuje bod 9
+        obchodních podmínek. [OVĚŘIT]
       </p>
 
       <h2>4. Umělá inteligence</h2>

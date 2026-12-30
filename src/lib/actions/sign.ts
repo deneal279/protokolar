@@ -8,6 +8,8 @@ import { getTemplate } from "@/templates";
 import { validateProtocol } from "@/lib/protocol/validate";
 import { chargeAtSign } from "@/lib/limits";
 import { buildSnapshot, renderProtocolPdf } from "@/lib/pdf/render";
+import { reportError } from "@/lib/errors";
+import { draftPdfPath, signedPdfPath } from "@/lib/pdf/paths";
 import { EmailError, sendEmail, textToHtml } from "@/lib/email/send";
 import type { Protocol, ProtocolItem } from "@/lib/protocol/types";
 
@@ -76,21 +78,31 @@ export async function signProtocolAction(id: string): Promise<Result> {
   const snapshot = await buildSnapshot(supabase, protocol);
   const signedAt = new Date().toISOString();
   const pdf = await renderProtocolPdf(supabase, { ...protocol, signed_at: signedAt }, { snapshot });
-  const pdfPath = `${org.id}/pdf/${protocol.id}-v${protocol.version}.pdf`;
-  const { error: upErr } = await supabase.storage
+  const pdfPath = signedPdfPath(org.id, protocol.id, protocol.version);
+  const admin = createAdminClient();
+  // Ukládá server – uživatelé podepsané PDF přepsat nemohou
+  const { error: upErr } = await admin.storage
     .from("files")
     .upload(pdfPath, pdf, { contentType: "application/pdf", upsert: true });
-  if (upErr) return { ok: false, error: "PDF se nepodařilo uložit. Zkuste to prosím znovu." };
+  if (upErr) {
+    await reportError("Uložení PDF při podpisu", upErr);
+    return { ok: false, error: "PDF se nepodařilo uložit. Zkuste to prosím znovu." };
+  }
 
   // Stav mění jen server (uživatel tento sloupec měnit nesmí)
-  const admin = createAdminClient();
-  const { error } = await admin
+  const { data: done, error } = await admin
     .from("protocols")
     .update({ status: "signed", signed_at: signedAt, snapshot, pdf_path: pdfPath })
     .eq("id", id)
     .eq("org_id", org.id)
-    .eq("status", "draft");
-  if (error) return { ok: false, error: "Podepsání se nepovedlo. Zkuste to prosím znovu." };
+    .eq("status", "draft")
+    .select("id");
+  if (error) {
+    await reportError("Podpis protokolu", error);
+    return { ok: false, error: "Podepsání se nepovedlo. Zkuste to prosím znovu." };
+  }
+  if (!done?.length) return { ok: true, message: "Protokol už je podepsaný." }; // souběžné druhé klepnutí
+  await admin.storage.from("files").remove([draftPdfPath(org.id, id)]);
 
   // Starší připomínky ke stejnému objektu a oboru jsou vyřízené – kontrola právě proběhla.
   if (protocol.site_id && !p2.is_demo)
@@ -163,7 +175,7 @@ export async function sendProtocolAction(input: z.infer<typeof sendSchema>): Pro
       attachments: [{ filename: `protokol-${protocol.number.replace(/\W+/g, "-")}.pdf`, content: Buffer.from(await file.arrayBuffer()) }],
     });
   } catch (e) {
-    return { ok: false, error: e instanceof EmailError ? e.message : "E-mail se nepodařilo odeslat. Zkusím to znovu, až bude signál." };
+    return { ok: false, error: e instanceof EmailError ? e.message : "E-mail se nepodařilo odeslat. Zkuste to prosím znovu." };
   }
 
   await createAdminClient()

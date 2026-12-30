@@ -34,11 +34,13 @@ export interface PdfInput {
   logo?: PdfImage | null;
   signatures: { role: "technician" | "customer"; name: string | null; image: PdfImage | null; signedAt: string }[];
   photos: { itemId: string | null; caption: string | null; image: PdfImage }[];
+  /** Kolik dalších fotek se do přílohy nevešlo. */
+  morePhotos?: number;
   draft?: boolean;
 }
 
 const fmt = (d: string | null | undefined) =>
-  d ? new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric", year: "numeric" }).format(new Date(d)) : "–";
+  d ? new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Europe/Prague" }).format(new Date(d)) : "–";
 
 export function ProtocolPdf(input: PdfInput) {
   const { tpl, snapshot: s } = input;
@@ -243,6 +245,7 @@ export function ProtocolPdf(input: PdfInput) {
                 );
               })}
             </View>
+            {!!input.morePhotos && <Text style={st.small}>Dalších fotografií uložených v archivu dodavatele: {input.morePhotos}.</Text>}
           </View>
         )}
 

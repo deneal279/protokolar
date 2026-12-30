@@ -1,6 +1,8 @@
-import { zipSync, strToU8 } from "fflate";
+import { strToU8, Zip, ZipDeflate, ZipPassThrough } from "fflate";
+import { pragueDate } from "@/lib/datetime";
 import { getAppContext } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/server";
+import { reportError } from "@/lib/errors";
 import { EXPORT_LIMITS, safeName, toCsv } from "@/lib/export";
 import { TEMPLATES, type TemplateSlug } from "@/templates/registry";
 
@@ -40,7 +42,7 @@ export async function GET(req: Request) {
   ]);
   const tpl = (s: string) => TEMPLATES[s as TemplateSlug]?.name ?? s;
 
-  const files: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {
+  const tables: Record<string, Uint8Array> = {
     "klienti.csv": strToU8(toCsv([["name", "Název"], ["kind", "Typ"], ["ico", "IČO"], ["dic", "DIČ"], ["contact_person", "Kontaktní osoba"], ["email", "E-mail"], ["phone", "Telefon"], ["street", "Ulice"], ["city", "Obec"], ["zip", "PSČ"], ["note", "Poznámka"], ["reminders_opt_out", "Nechce připomínky"], ["id", "ID"]],
       clients.map((c) => ({ ...c, kind: c.kind === "person" ? "osoba" : "firma", reminders_opt_out: c.reminders_opt_out ? "ano" : "" })))),
     "objekty.csv": strToU8(toCsv([["client", "Klient"], ["name", "Objekt"], ["street", "Ulice"], ["city", "Obec"], ["zip", "PSČ"], ["note", "Poznámka"], ["id", "ID"], ["client_id", "ID klienta"]],
@@ -53,41 +55,73 @@ export async function GET(req: Request) {
       items.map((i) => ({ ...i, number: i.protocols?.number, result: i.result ? RESULT[i.result] ?? i.result : "" })))),
   };
 
-  let skipped = 0;
-  if (withPdf) {
-    const inYear = protocols.filter((p) => p.pdf_path && String(p.inspection_date).startsWith(String(year)) && String(p.pdf_path).startsWith(`${org.id}/`));
-    const chosen = inYear.slice(0, EXPORT_LIMITS.maxPdfs);
-    skipped = inYear.length - chosen.length;
-    const admin = createAdminClient();
-    const used = new Set<string>();
-    for (let i = 0; i < chosen.length; i += 8) {
-      await Promise.all(
-        chosen.slice(i, i + 8).map(async (p) => {
-          const { data } = await admin.storage.from("files").download(p.pdf_path);
-          if (!data) return;
-          let name = safeName(`${p.number ?? p.id} ${p.clients?.name ?? ""}`);
-          while (used.has(name)) name += "_";
-          used.add(name);
-          files[`pdf-${year}/${name}.pdf`] = [new Uint8Array(await data.arrayBuffer()), { level: 0 }];
-        }),
-      );
-    }
-  }
-  files["CTENI.txt"] = strToU8(
-    [
-      `Export dat – ${org.name}`,
-      `Vytvořeno: ${new Date().toLocaleString("cs-CZ", { timeZone: "Europe/Prague" })}`,
-      "",
-      "Soubory .csv otevřete v Excelu (oddělovač středník, kódování UTF-8).",
-      "Ukázková data nejsou součástí exportu.",
-      withPdf ? `PDF protokolů za rok ${year}: složka pdf-${year}.` : "PDF protokolů nejsou součástí (zvolte rok).",
-      skipped ? `Pozor: ${skipped} PDF se do jednoho exportu nevešlo – kontaktujte nás.` : "",
-    ].join("\r\n"),
-  );
+  const inYear = withPdf
+    ? protocols.filter((p) => p.pdf_path && String(p.inspection_date).startsWith(String(year)) && String(p.pdf_path).startsWith(`${org.id}/`))
+    : [];
+  const chosen = inYear.slice(0, EXPORT_LIMITS.maxPdfs);
+  const skipped = inYear.length - chosen.length;
+  const stamp = pragueDate();
 
-  const zip = zipSync(files, { level: 6 });
-  const stamp = new Date().toISOString().slice(0, 10);
-  return new Response(new Blob([zip as BlobPart]), {
+  // ZIP se posílá po částech, jak vzniká – velikost pak není omezená a server drží v paměti jen pár PDF
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const zip = new Zip((err, chunk, final) => {
+        if (err) return controller.error(err);
+        controller.enqueue(chunk);
+        if (final) controller.close();
+      });
+      const add = (name: string, data: Uint8Array, packed = false) => {
+        const f = packed ? new ZipPassThrough(name) : new ZipDeflate(name, { level: 6 });
+        zip.add(f);
+        f.push(data, true);
+      };
+      try {
+        for (const [name, data] of Object.entries(tables)) add(name, data);
+        const admin = createAdminClient();
+        const used = new Set<string>();
+        const missing: string[] = [];
+        for (let i = 0; i < chosen.length; i += 8) {
+          const part = await Promise.all(
+            chosen.slice(i, i + 8).map(async (p) => {
+              const { data } = await admin.storage.from("files").download(p.pdf_path);
+              return { p, bytes: data ? new Uint8Array(await data.arrayBuffer()) : null };
+            }),
+          );
+          for (const { p, bytes } of part) {
+            if (!bytes) {
+              missing.push(String(p.number ?? p.id));
+              continue;
+            }
+            let name = safeName(`${p.number ?? p.id}${p.version > 1 ? ` v${p.version}` : ""} ${p.clients?.name ?? ""}`);
+            while (used.has(name)) name += "_";
+            used.add(name);
+            add(`pdf-${year}/${name}.pdf`, bytes, true);
+          }
+        }
+        if (missing.length) await reportError("Export dat", `Chybí PDF u ${missing.length} protokolů.`);
+        add(
+          "CTENI.txt",
+          strToU8(
+            [
+              `Export dat – ${org.name}`,
+              `Vytvořeno: ${new Date().toLocaleString("cs-CZ", { timeZone: "Europe/Prague" })}`,
+              "",
+              "Soubory .csv otevřete v Excelu (oddělovač středník, kódování UTF-8).",
+              "Ukázková data nejsou součástí exportu.",
+              withPdf ? `PDF protokolů za rok ${year}: složka pdf-${year}.` : "PDF protokolů nejsou součástí (zvolte rok).",
+              skipped ? `Pozor: ${skipped} PDF se do jednoho exportu nevešlo – kontaktujte nás.` : "",
+              missing.length ? `Pozor: nepodařilo se načíst PDF protokolů: ${missing.join(", ")}. Zkuste export znovu.` : "",
+            ].join("\r\n"),
+          ),
+        );
+        zip.end();
+      } catch (e) {
+        await reportError("Export dat", e);
+        controller.error(e);
+      }
+    },
+  });
+  return new Response(body, {
     headers: {
       "Content-Type": "application/zip",
       "Content-Disposition": `attachment; filename="export-${stamp}${withPdf ? `-pdf-${year}` : ""}.zip"`,

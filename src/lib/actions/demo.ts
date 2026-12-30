@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getAppContext } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/server";
 import { DEMO_CLIENT, DEMO_SITE, demoItems } from "@/lib/demo/data";
+import { addMonths, pragueDate } from "@/lib/datetime";
 import { getTemplate } from "@/templates";
 
 /**
@@ -26,8 +27,6 @@ export async function createDemoAction() {
   if (!site) redirect("/app?chyba=ukazka");
 
   const tpl = getTemplate("hasicske-pristroje")!;
-  const next = new Date();
-  next.setMonth(next.getMonth() + (tpl.nextDue.months ?? 12));
   const { data: protocol } = await admin
     .from("protocols")
     .insert({
@@ -38,7 +37,8 @@ export async function createDemoAction() {
       technician_id: user.id,
       created_by: user.id,
       is_demo: true,
-      next_due_date: next.toISOString().slice(0, 10),
+      inspection_date: pragueDate(),
+      next_due_date: addMonths(pragueDate(), tpl.nextDue.months ?? 12),
     })
     .select("id")
     .single();

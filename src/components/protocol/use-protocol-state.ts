@@ -25,10 +25,17 @@ interface LocalCopy {
   savedAt: number;
 }
 
+/** O kolik smí být server „novější“ než kopie v telefonu, aby se kopie ještě obnovila (nepřesné hodiny telefonu). */
+const LOCAL_TOLERANCE_MS = 60 * 60_000;
+const RETRY_MS = 10_000;
+
+const isOffline = () => typeof navigator !== "undefined" && !navigator.onLine;
+
 /**
  * Stav rozpracovaného protokolu s automatickým ukládáním:
  * - každá změna se hned zapíše do telefonu (IndexedDB),
- * - po krátké pauze se odešle na server; bez signálu se zkusí znovu.
+ * - po krátké pauze se odešle na server; bez signálu se zkouší znovu, dokud se neuloží.
+ * Změna přestane být „neuložená“ až ve chvíli, kdy ji server potvrdí.
  */
 export function useProtocolState(protocolId: string, initialFields: DraftFields, initialItems: ProtocolItem[], serverUpdatedAt: string) {
   const [fields, setFields] = useState(initialFields);
@@ -38,15 +45,19 @@ export function useProtocolState(protocolId: string, initialFields: DraftFields,
   const dirtyItems = useRef(new Set<string>());
   const deletedItems = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saving = useRef(false);
-  // Poslední stav pro ukládání (aktualizuje se přímo v update funkcích)
+  const saving = useRef<Promise<boolean> | null>(null);
   const latest = useRef({ fields: initialFields, items: initialItems });
   const key = `protokol:${protocolId}`;
 
+  const pending = () => dirtyFields.current || dirtyItems.current.size > 0 || deletedItems.current.size > 0;
+
   const persistLocal = useCallback(() => {
+    if (!pending()) {
+      idbDel(key).catch(() => {});
+      return;
+    }
     const copy: LocalCopy = {
-      fields: latest.current.fields,
-      items: latest.current.items,
+      ...latest.current,
       dirtyFields: dirtyFields.current,
       dirtyItems: [...dirtyItems.current],
       deletedItems: [...deletedItems.current],
@@ -55,58 +66,63 @@ export function useProtocolState(protocolId: string, initialFields: DraftFields,
     idbSet(key, copy).catch(() => {});
   }, [key]);
 
+  /** Jedno odeslání všech neuložených změn. Co se nepovede, zůstane označené jako neuložené. */
+  const sendOnce = useCallback(async (): Promise<boolean> => {
+    const { fields: f, items: its } = latest.current;
+    const sendFields = dirtyFields.current;
+    const sendItems = [...dirtyItems.current];
+    const sendDeleted = [...deletedItems.current];
+    dirtyFields.current = false;
+    dirtyItems.current.clear();
+    deletedItems.current.clear();
+
+    const attempt = async (run: () => Promise<{ ok: boolean }>, restore: () => void) => {
+      try {
+        if ((await run()).ok) return true;
+      } catch {
+        // výpadek signálu – zkusí se znovu
+      }
+      restore();
+      return false;
+    };
+    const rows = its.filter((i) => sendItems.includes(i.id)).map((i) => ({ ...i, protocol_id: protocolId }) as ItemInput);
+    const results = await Promise.all([
+      sendFields ? attempt(() => saveDraftAction({ id: protocolId, ...f }), () => { dirtyFields.current = true; }) : true,
+      rows.length
+        ? attempt(() => saveItemsAction(rows), () => rows.forEach((r) => { if (!deletedItems.current.has(r.id)) dirtyItems.current.add(r.id); }))
+        : true,
+      ...sendDeleted.map((id) => attempt(() => deleteItemAction(id), () => deletedItems.current.add(id))),
+    ]);
+    return results.every(Boolean);
+  }, [protocolId]);
+
+  /** Uloží vše, co ještě není na serveru. Vrací true, jen když je opravdu všechno uložené. */
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
-    if (saving.current) return false;
-    if (!dirtyFields.current && !dirtyItems.current.size && !deletedItems.current.size) {
+    // Běží-li už ukládání, počkat na něj a pak dořešit zbytek
+    while (saving.current) await saving.current;
+    if (!pending()) {
       setStatus("saved");
       return true;
     }
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if (isOffline()) {
       setStatus("offline");
       return false;
     }
-    saving.current = true;
     setStatus("saving");
-    try {
-      const { fields: f, items: its } = latest.current;
-      const sendFields = dirtyFields.current;
-      const sendItems = [...dirtyItems.current];
-      const sendDeleted = [...deletedItems.current];
-      dirtyFields.current = false;
-      dirtyItems.current.clear();
-      deletedItems.current.clear();
-
-      const results = await Promise.all([
-        sendFields ? saveDraftAction({ id: protocolId, ...f }) : Promise.resolve({ ok: true }),
-        sendItems.length
-          ? saveItemsAction(
-              its
-                .filter((i) => sendItems.includes(i.id))
-                .map((i) => ({ ...i, protocol_id: protocolId }) as ItemInput),
-            )
-          : Promise.resolve({ ok: true }),
-        ...sendDeleted.map((id) => deleteItemAction(id)),
-      ]);
-      const ok = results.every((r) => r.ok);
-      if (!ok) {
-        if (sendFields) dirtyFields.current = true;
-        sendItems.forEach((id) => dirtyItems.current.add(id));
-        sendDeleted.forEach((id) => deletedItems.current.add(id));
-        setStatus("error");
-      } else if (!dirtyFields.current && !dirtyItems.current.size && !deletedItems.current.size) {
-        setStatus("saved");
-        idbDel(key).catch(() => {});
-      }
+    const run = (async () => {
+      let ok = true;
+      // Změny provedené během ukládání odeslat hned další dávkou
+      while (ok && pending()) ok = await sendOnce();
       return ok;
-    } catch {
-      setStatus(typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "error");
-      return false;
-    } finally {
-      saving.current = false;
-      persistLocal();
-    }
-  }, [key, persistLocal, protocolId]);
+    })();
+    saving.current = run;
+    const ok = await run;
+    saving.current = null;
+    persistLocal();
+    setStatus(ok ? "saved" : isOffline() ? "offline" : "error");
+    return ok;
+  }, [persistLocal, sendOnce]);
 
   const schedule = useCallback(() => {
     persistLocal();
@@ -115,36 +131,51 @@ export function useProtocolState(protocolId: string, initialFields: DraftFields,
     timer.current = setTimeout(() => void flush(), 900);
   }, [flush, persistLocal]);
 
+  const applyFields = useCallback((next: DraftFields) => {
+    latest.current = { ...latest.current, fields: next };
+    setFields(next);
+  }, []);
+  const applyItems = useCallback((next: ProtocolItem[]) => {
+    latest.current = { ...latest.current, items: next };
+    setItems(next);
+  }, []);
+
   // Obnova z telefonu (např. po výpadku signálu nebo zavření prohlížeče)
   useEffect(() => {
     idbGet<LocalCopy>(key)
       .then((local) => {
         if (!local) return;
-        const pending = local.dirtyFields || local.dirtyItems.length || local.deletedItems.length;
-        if (pending && local.savedAt > new Date(serverUpdatedAt).getTime()) {
-          setFields(local.fields);
-          setItems(local.items);
-          latest.current = { fields: local.fields, items: local.items };
-          dirtyFields.current = local.dirtyFields;
-          local.dirtyItems.forEach((i) => dirtyItems.current.add(i));
-          local.deletedItems.forEach((i) => deletedItems.current.add(i));
-          setTimeout(() => void flush(), 300);
-        } else {
+        const has = local.dirtyFields || local.dirtyItems.length || local.deletedItems.length;
+        if (!has || local.savedAt + LOCAL_TOLERANCE_MS < new Date(serverUpdatedAt).getTime()) {
           idbDel(key).catch(() => {});
+          return;
         }
+        // Obnovit jen to, co se nestihlo uložit; zbytek platí ze serveru
+        if (local.dirtyFields && !dirtyFields.current) {
+          applyFields(local.fields);
+          dirtyFields.current = true;
+        }
+        const gone = new Set(local.deletedItems);
+        const mine = new Map(local.items.filter((i) => local.dirtyItems.includes(i.id) && !dirtyItems.current.has(i.id)).map((i) => [i.id, i]));
+        const merged = latest.current.items.filter((i) => !gone.has(i.id)).map((i) => mine.get(i.id) ?? i);
+        for (const [id, i] of mine) if (!merged.some((x) => x.id === id)) merged.push(i);
+        applyItems(merged.sort((a, b) => a.position - b.position));
+        mine.forEach((_, id) => dirtyItems.current.add(id));
+        gone.forEach((id) => deletedItems.current.add(id));
+        setTimeout(() => void flush(), 300);
       })
       .catch(() => {});
-    const online = () => void flush();
-    const retry = setInterval(() => {
-      if (dirtyFields.current || dirtyItems.current.size || deletedItems.current.size) void flush();
-    }, 20_000);
-    window.addEventListener("online", online);
-    const hide = () => {
-      if (document.visibilityState === "hidden") void flush();
+    const retryNow = () => {
+      if (pending()) void flush();
     };
+    const retry = setInterval(retryNow, RETRY_MS);
+    const hide = () => {
+      if (document.visibilityState === "hidden") retryNow();
+    };
+    window.addEventListener("online", retryNow);
     document.addEventListener("visibilitychange", hide);
     return () => {
-      window.removeEventListener("online", online);
+      window.removeEventListener("online", retryNow);
       document.removeEventListener("visibilitychange", hide);
       clearInterval(retry);
     };
@@ -153,74 +184,64 @@ export function useProtocolState(protocolId: string, initialFields: DraftFields,
 
   const updateFields = useCallback(
     (patch: Partial<DraftFields> | ((f: DraftFields) => Partial<DraftFields>)) => {
-      setFields((f) => {
-        const p = typeof patch === "function" ? patch(f) : patch;
-        const next = { ...f, ...p };
-        latest.current.fields = next;
-        return next;
-      });
+      const f = latest.current.fields;
       dirtyFields.current = true;
+      applyFields({ ...f, ...(typeof patch === "function" ? patch(f) : patch) });
       schedule();
     },
-    [schedule],
+    [applyFields, schedule],
   );
 
   const updateItem = useCallback(
     (id: string, patch: Partial<ProtocolItem> | ((i: ProtocolItem) => Partial<ProtocolItem>)) => {
-      setItems((list) => {
-        const next = list.map((i) => (i.id === id ? { ...i, ...(typeof patch === "function" ? patch(i) : patch) } : i));
-        latest.current.items = next;
-        return next;
-      });
+      // Položka mezitím smazaná (např. AI odpověděla pozdě) → nic
+      if (!latest.current.items.some((i) => i.id === id)) return;
       dirtyItems.current.add(id);
+      applyItems(latest.current.items.map((i) => (i.id === id ? { ...i, ...(typeof patch === "function" ? patch(i) : patch) } : i)));
       schedule();
     },
-    [schedule],
+    [applyItems, schedule],
   );
 
   const addItem = useCallback(
     (item: ProtocolItem) => {
-      setItems((list) => {
-        const next = [...list, item];
-        latest.current.items = next;
-        return next;
-      });
       dirtyItems.current.add(item.id);
+      applyItems([...latest.current.items, item]);
       schedule();
     },
-    [schedule],
+    [applyItems, schedule],
   );
 
   const removeItem = useCallback(
     (id: string) => {
-      setItems((list) => {
-        const next = list.filter((i) => i.id !== id).map((i, idx) => ({ ...i, position: idx }));
-        latest.current.items = next;
-        next.forEach((i) => dirtyItems.current.add(i.id));
-        return next;
-      });
+      const next = latest.current.items
+        .filter((i) => i.id !== id)
+        .map((i, idx) => {
+          if (i.position === idx) return i;
+          dirtyItems.current.add(i.id);
+          return { ...i, position: idx };
+        });
       dirtyItems.current.delete(id);
       deletedItems.current.add(id);
+      applyItems(next);
       schedule();
     },
-    [schedule],
+    [applyItems, schedule],
   );
 
   const bulkUpdateItems = useCallback(
     (fn: (i: ProtocolItem) => Partial<ProtocolItem> | null) => {
-      setItems((list) => {
-        const next = list.map((i) => {
+      applyItems(
+        latest.current.items.map((i) => {
           const p = fn(i);
           if (!p) return i;
           dirtyItems.current.add(i.id);
           return { ...i, ...p };
-        });
-        latest.current.items = next;
-        return next;
-      });
+        }),
+      );
       schedule();
     },
-    [schedule],
+    [applyItems, schedule],
   );
 
   return { fields, items, status, updateFields, updateItem, addItem, removeItem, bulkUpdateItems, flush };

@@ -1,8 +1,10 @@
 import "server-only";
+import sharp from "sharp";
 import { renderToBuffer } from "@react-pdf/renderer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ProtocolPdf, type PdfImage } from "./protocol-pdf";
 import { getTemplate } from "@/templates";
+import { pragueDate } from "@/lib/datetime";
 import type { Protocol, ProtocolItem, ProtocolSnapshot } from "@/lib/protocol/types";
 
 export async function loadImage(supabase: SupabaseClient, path: string | null | undefined): Promise<PdfImage | null> {
@@ -12,6 +14,21 @@ export async function loadImage(supabase: SupabaseClient, path: string | null | 
   const buf = Buffer.from(await data.arrayBuffer());
   const isPng = buf[0] === 0x89 && buf[1] === 0x50;
   return { data: buf, format: isPng ? "png" : "jpg" };
+}
+
+/** Nejvíc fotek v příloze PDF; ostatní zůstávají v aplikaci (PDF na to upozorní). */
+const MAX_PDF_PHOTOS = 60;
+
+/** Fotka do přílohy: zmenšená, aby PDF s desítkami fotek prošlo e-mailem. Originál zůstává v úložišti. */
+async function loadPhoto(supabase: SupabaseClient, path: string): Promise<PdfImage | null> {
+  const img = await loadImage(supabase, path);
+  if (!img) return null;
+  try {
+    const data = await sharp(img.data).rotate().resize(1000, 1000, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 72 }).toBuffer();
+    return { data, format: "jpg" };
+  } catch {
+    return null; // poškozený soubor nesmí zablokovat podpis
+  }
 }
 
 /** Sestaví PDF protokolu. Pro rozpracovaný protokol (náhled) použije aktuální údaje. */
@@ -28,11 +45,12 @@ export async function renderProtocolPdf(
   ]);
   const snap = opts.snapshot;
   // Do přílohy dáváme fotky závad a obecné fotky (ne fotky štítků).
-  const photoRows = (photos ?? []).filter((p) => p.kind !== "label").slice(0, 30);
+  const allPhotos = (photos ?? []).filter((p) => p.kind !== "label");
+  const photoRows = allPhotos.slice(0, MAX_PDF_PHOTOS);
   const [logo, sigImages, photoImages] = await Promise.all([
     loadImage(supabase, snap.company.logo_path),
     Promise.all(snap.signatures.map((s) => loadImage(supabase, s.path))),
-    Promise.all(photoRows.map((p) => loadImage(supabase, p.path))),
+    Promise.all(photoRows.map((p) => loadPhoto(supabase, p.path))),
   ]);
 
   return renderToBuffer(
@@ -52,6 +70,7 @@ export async function renderProtocolPdf(
       photos: photoRows
         .map((p, i) => ({ itemId: p.item_id, caption: p.caption, image: photoImages[i]! }))
         .filter((p) => p.image),
+      morePhotos: allPhotos.length - photoRows.length,
       draft: opts.draft,
     }),
   );
@@ -124,7 +143,7 @@ export async function renderSamplePdf(supabase: SupabaseClient, org: { name: str
       tpl,
       number: "UKÁZKA",
       version: 1,
-      inspectionDate: new Date().toISOString().slice(0, 10),
+      inspectionDate: pragueDate(),
       nextDueDate: sample.nextDue,
       data: sample.data,
       items: sample.items.map((it, i) => ({ ...it, id: `demo-${i}` })) as ProtocolItem[],

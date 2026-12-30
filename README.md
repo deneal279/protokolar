@@ -100,7 +100,9 @@ zopakujte s ostrými klíči (`sk_live_…`).
 1. **Nastavení → Stav služeb** – vše zelené (oranžová = funguje, jen s omezením).
 2. Vercel → **Settings → Cron Jobs** – má tam být `/api/cron/reminders` (připomínky se rozesílají každé ráno).
 3. Projděte si celý protokol od fotky po podpis a odeslání PDF sami sobě.
-4. Pozvěte kolegu (Nastavení → Uživatelé) a vyzkoušejte to z jeho telefonu.
+4. Dvě denní úlohy (připomínky a mazání dat 24 měsíců po konci předplatného) běží společně; jejich poslední běh uvidíte ve Stavu služeb.
+   Tam jsou i chyby za poslední týden. O nových chybách chodí e-mail na `ADMIN_EMAILS`.
+5. Pozvěte kolegu (Nastavení → Uživatelé) a vyzkoušejte to z jeho telefonu.
 
 ### Aplikace v telefonu (bez App Storu a Google Play)
 

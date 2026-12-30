@@ -19,6 +19,7 @@ export default async function PrihlaseniPage({ searchParams }: PageProps<"/prihl
   return (
     <AuthShell title="Přihlášení">
       {chyba && <Alert tone="danger" className="mb-4">{chyba}</Alert>}
+      {sp.ucet === "smazan" && <Alert tone="ok" className="mb-4">Účet je smazaný. Děkujeme, že jste aplikaci vyzkoušeli.</Alert>}
       <GoogleButton next={next} />
       <OrDivider />
       <SignInForm next={next} />

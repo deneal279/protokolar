@@ -5,6 +5,7 @@ import Stripe from "stripe";
 import { AI } from "@/config/ai";
 import { APP } from "@/config/app";
 import { OPERATOR } from "@/config/legal";
+import { operatorEmails } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type Check = { label: string; status: "ok" | "warn" | "fail"; detail: string; fix?: string };
@@ -25,9 +26,9 @@ async function supabaseChecks(): Promise<Check[]> {
     const { error } = await admin.from("organizations").select("id", { head: true, count: "exact" });
     if (error) return [fail("Tajný klíč Supabase", error.message, "Zkontrolujte, že jste zkopírovali klíč service_role ze stejného projektu.")];
     out.push(ok("Tajný klíč Supabase", "Funguje."));
-    // Poslední migrace = tabulka invitations (0005)
+    // Poslední migrace = tabulka app_errors (0006)
     const m4 = await admin.from("clients").select("reminders_opt_out").limit(1);
-    const m5 = await admin.from("invitations").select("id").limit(1);
+    const m5 = await admin.from("app_errors").select("key").limit(1);
     out.push(
       !m4.error && !m5.error
         ? ok("Databáze", "Všechny tabulky jsou založené.")
@@ -98,6 +99,35 @@ async function stripeChecks(): Promise<Check[]> {
   return out;
 }
 
+/** Pravidelné úlohy a chyby za poslední týden. */
+async function runtimeChecks(): Promise<Check[]> {
+  if (!env("SUPABASE_SERVICE_ROLE_KEY")) return [];
+  const when = (d: string) => new Date(d).toLocaleString("cs-CZ", { timeZone: "Europe/Prague", dateStyle: "short", timeStyle: "short" });
+  const out: Check[] = [
+    operatorEmails().length
+      ? ok("Upozornění na chyby", `Chodí na ${operatorEmails().join(", ")}.`)
+      : fail("Upozornění na chyby", "Není kam je posílat.", "Vyplňte ADMIN_EMAILS ve Vercelu."),
+  ];
+  try {
+    const admin = createAdminClient();
+    const { data: job } = await admin.from("job_runs").select("last_ok_at").eq("job", "reminders").maybeSingle();
+    const age = job?.last_ok_at ? Date.now() - new Date(job.last_ok_at).getTime() : null;
+    out.push(
+      age === null
+        ? warn("Denní úlohy", "Ještě neproběhly – poprvé se spustí zítra ráno.")
+        : age < 26 * 3600_000
+          ? ok("Denní úlohy", `Naposledy proběhly ${when(job!.last_ok_at!)}.`)
+          : fail("Denní úlohy", `Naposledy proběhly ${when(job!.last_ok_at!)} – připomínky se neposílají.`, "Vercel → Settings → Cron Jobs → zkontrolujte /api/cron/reminders."),
+    );
+    const { data: errors } = await admin.from("app_errors").select("source, message, count, last_at").gte("last_at", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("last_at", { ascending: false }).limit(20);
+    if (!errors?.length) out.push(ok("Chyby za týden", "Žádné."));
+    else for (const e of errors) out.push(warn(e.source, `${e.message} (${e.count}×, naposledy ${when(e.last_at)})`, "Pošlete mi tento text."));
+  } catch (e) {
+    out.push(warn("Chyby", `Nepodařilo se načíst: ${msg(e)}`));
+  }
+  return out;
+}
+
 function basicChecks(): Check[] {
   const site = env("NEXT_PUBLIC_SITE_URL");
   const cron = env("CRON_SECRET");
@@ -125,10 +155,11 @@ function contentChecks(): Check[] {
 
 /** Kontrola, že jsou všechny služby správně zapojené (pro provozovatele). */
 export async function runHealthChecks(): Promise<CheckGroup[]> {
-  const [db, ai, mail, pay] = await Promise.all([supabaseChecks(), aiCheck(), emailCheck(), stripeChecks()]);
+  const [db, ai, mail, pay, run] = await Promise.all([supabaseChecks(), aiCheck(), emailCheck(), stripeChecks(), runtimeChecks()]);
   return [
     { title: "Základ", checks: [...basicChecks(), ...db] },
     { title: "Služby", checks: [ai, ...mail, ...pay] },
+    { title: "Provoz", checks: run },
     { title: "Před zveřejněním", checks: contentChecks() },
   ];
 }

@@ -29,7 +29,7 @@ export function SignStep(props: {
   customerAbsent: boolean;
   customerAbsentNote: string | null;
   onAbsentChange: (absent: boolean, note: string | null) => void;
-  flush: () => Promise<unknown>;
+  flush: () => Promise<boolean>;
   onSigned: () => void;
   defaultCustomerName: string;
 }) {
@@ -75,8 +75,9 @@ export function SignStep(props: {
   }
 
   async function clear(role: Role) {
-    setSigs((s) => ({ ...s, [role]: undefined }));
-    await removeSignatureAction(props.protocolId, role);
+    const res = await removeSignatureAction(props.protocolId, role).catch(() => ({ ok: false }));
+    if (res.ok) setSigs((s) => ({ ...s, [role]: undefined }));
+    else setError("Podpis se nepodařilo smazat. Zkontrolujte připojení a zkuste to znovu.");
   }
 
   async function finish() {
@@ -84,10 +85,11 @@ export function SignStep(props: {
     setError(null);
     setProblems([]);
     try {
-      await props.flush();
+      // Podepsat jde jen to, co je opravdu uložené na serveru
+      if (!(await props.flush())) throw new Error("Poslední změny se ještě neuložily. Zkontrolujte připojení a zkuste to znovu. Údaje zůstávají v telefonu.");
+      if (!props.customerAbsent && drafts.customer && !customerName.trim()) throw new Error("Doplňte prosím jméno toho, kdo podepisuje.");
       if (drafts.technician) await storeBlob("technician", drafts.technician, props.technician.name);
       if (!props.customerAbsent && drafts.customer) {
-        if (!customerName.trim()) throw new Error("Doplňte prosím jméno toho, kdo podepisuje.");
         await storeBlob("customer", drafts.customer, customerName.trim());
       }
       const res = await signProtocolAction(props.protocolId);

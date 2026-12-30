@@ -39,7 +39,7 @@ export async function syncSubscription(admin: Admin, sub: Stripe.Subscription) {
   // Starší, už nahrazené předplatné nesmí přepsat aktuální
   if (org?.stripe_subscription_id && org.stripe_subscription_id !== sub.id && status === "canceled") return;
 
-  await admin
+  const { error } = await admin
     .from("organizations")
     .update({
       ...(plan && PLANS[plan] ? { plan } : {}),
@@ -52,6 +52,7 @@ export async function syncSubscription(admin: Admin, sub: Stripe.Subscription) {
       stripe_customer_id: typeof sub.customer === "string" ? sub.customer : sub.customer.id,
     })
     .eq("id", orgId);
+  if (error) throw error;
 }
 
 /** Zaplacené jednorázové protokoly → kredity (jen jednou na platbu). */
@@ -72,9 +73,12 @@ export async function grantCredits(admin: Admin, session: Stripe.Checkout.Sessio
   });
   if (error && error.code !== "23505") throw error; // 23505 = už připsáno
   // Po zkušební době bez předplatného → tarif „Jednorázově“
-  const { data: org } = await admin.from("organizations").select("plan, subscription_status, trial_ends_at").eq("id", orgId).single();
-  if (org && (org.plan === "trial" ? new Date(org.trial_ends_at) < new Date() : org.subscription_status !== "active"))
-    await admin.from("organizations").update({ plan: "single", subscription_status: "active" }).eq("id", orgId);
+  const { data: org } = await admin.from("organizations").select("plan, subscription_status, trial_ends_at, stripe_subscription_id").eq("id", orgId).single();
+  if (org && (org.plan === "trial" ? new Date(org.trial_ends_at) < new Date() : !org.stripe_subscription_id && org.subscription_status !== "active"))
+{
+    const { error: e } = await admin.from("organizations").update({ plan: "single", subscription_status: "active" }).eq("id", orgId);
+    if (e) throw e;
+  }
 }
 
 /** Po dokončení platby předplatného ve Stripe Checkout. */

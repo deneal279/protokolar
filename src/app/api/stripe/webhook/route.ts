@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/billing/stripe";
 import { grantCredits, handleCheckoutCompleted, syncSubscription } from "@/lib/billing/sync";
+import { reportError } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /** Stripe sem posílá výsledky plateb. Bez platného podpisu (STRIPE_WEBHOOK_SECRET) nic nezpracujeme. */
@@ -32,13 +33,14 @@ export async function POST(req: NextRequest) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted":
-        await syncSubscription(admin, event.data.object);
+        // Zprávy nemusí přijít ve správném pořadí → vzít vždy aktuální stav
+        await syncSubscription(admin, await stripe().subscriptions.retrieve(event.data.object.id));
         break;
       default:
         break;
     }
   } catch (err) {
-    console.error("stripe webhook", event.type, err);
+    await reportError(`Platby – zpráva ze Stripe (${event.type})`, err);
     // 500 → Stripe zkusí doručit znovu
     return NextResponse.json({ error: "Zpracování selhalo." }, { status: 500 });
   }

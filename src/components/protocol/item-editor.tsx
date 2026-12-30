@@ -58,6 +58,11 @@ export function ResultButtons({
   );
 }
 
+const uploadFailed = (e: unknown) => ({
+  tone: "danger" as const,
+  text: e instanceof Error && e.message.startsWith("Bez připojení") ? e.message : "Fotku se nepodařilo nahrát. Vyfoťte nebo vyberte ji prosím znovu.",
+});
+
 /** Detail jednoho přístroje: štítek + AI, údaje, výsledek, závady. Celá obrazovka na mobilu. */
 export function ItemEditor({
   tpl,
@@ -142,8 +147,8 @@ export function ItemEditor({
     try {
       const uploaded = await onUploadPhotos(files, "label");
       if (uploaded.length) await readLabel([...labelPhotos, ...uploaded].slice(-3).map((p) => p.path));
-    } catch {
-      setMsg({ tone: "danger", text: "Fotku se nepodařilo nahrát. Zkusím to znovu, až bude signál." });
+    } catch (e) {
+      setMsg(uploadFailed(e));
     } finally {
       setBusy((b) => (b === "label-upload" ? null : b));
     }
@@ -247,8 +252,8 @@ export function ItemEditor({
                 setBusy("general-upload");
                 try {
                   await onUploadPhotos(files, "general");
-                } catch {
-                  setMsg({ tone: "danger", text: "Fotku se nepodařilo nahrát. Zkusím to znovu, až bude signál." });
+                } catch (e) {
+                  setMsg(uploadFailed(e));
                 } finally {
                   setBusy(null);
                 }
@@ -313,8 +318,8 @@ export function ItemEditor({
                   setBusy("defect-upload");
                   try {
                     await onUploadPhotos(files, "defect");
-                  } catch {
-                    setMsg({ tone: "danger", text: "Fotku se nepodařilo nahrát. Zkusím to znovu, až bude signál." });
+                  } catch (e) {
+                    setMsg(uploadFailed(e));
                   } finally {
                     setBusy(null);
                   }

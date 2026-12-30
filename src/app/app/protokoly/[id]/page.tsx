@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/badges";
 import { Alert, Card, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { ProtocolWizard } from "@/components/protocol/wizard";
 import { SendForm } from "@/components/protocol/send-form";
 import type { PhotoView } from "@/components/protocol/photos";
@@ -86,9 +87,12 @@ export default async function ProtokolPage({ params }: PageProps<"/app/protokoly
         />
         <form action={deleteDraftAction} className="mt-8 border-t pt-4 pb-24 text-center">
           <input type="hidden" name="id" value={id} />
-          <button className="inline-flex items-center gap-2 text-sm text-danger-700 underline">
+          <ConfirmButton
+            question="Opravdu smazat rozpracovaný protokol včetně fotek? Nejde to vrátit."
+            className="inline-flex min-h-12 items-center gap-2 text-sm text-danger-700 underline"
+          >
             <Trash2 className="size-4" /> Smazat rozpracovaný protokol
-          </button>
+          </ConfirmButton>
         </form>
       </>
     );

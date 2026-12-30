@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getAppContext } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/server";
+import { reportError } from "@/lib/errors";
 import { siteUrl } from "@/config/app";
 import { PLANS } from "@/config/pricing";
 import { BillingError, creditPrice, planPrices, stripe, type Interval, type PaidPlan } from "@/lib/billing/stripe";
@@ -16,11 +17,11 @@ async function ownerContext() {
   return ctx;
 }
 
-function fail(e: unknown): never {
+async function fail(e: unknown): Promise<never> {
   if (e instanceof BillingError) redirect(`${BACK}?chyba=nastaveni`);
   // redirect() vyhazuje vlastní chybu – tu propustit
   if (e && typeof e === "object" && "digest" in e) throw e;
-  console.error("billing", e);
+  await reportError("Platby (Stripe)", e);
   redirect(`${BACK}?chyba=stripe`);
 }
 
@@ -84,7 +85,7 @@ export async function choosePlanAction(fd: FormData) {
       url = session.url;
     }
   } catch (e) {
-    fail(e);
+    await fail(e);
   }
   redirect(url ?? BACK);
 }
@@ -113,7 +114,7 @@ export async function buyCreditsAction(fd: FormData) {
     });
     url = session.url;
   } catch (e) {
-    fail(e);
+    await fail(e);
   }
   redirect(url ?? BACK);
 }
@@ -127,7 +128,7 @@ export async function openPortalAction() {
     const session = await stripe().billingPortal.sessions.create({ customer, return_url: `${siteUrl()}${BACK}`, locale: "cs" });
     url = session.url;
   } catch (e) {
-    fail(e);
+    await fail(e);
   }
   redirect(url ?? BACK);
 }

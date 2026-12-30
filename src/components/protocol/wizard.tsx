@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle, Building2, Check, CheckCheck, ChevronRight, CloudOff, Loader2, MapPin, Plus, Sparkles,
@@ -8,6 +8,7 @@ import {
 import type { TemplateConfig } from "@/templates/types";
 import type { ProtocolItem } from "@/lib/protocol/types";
 import { getTemplate } from "@/templates";
+import { addMonths } from "@/lib/datetime";
 import { countResults, defaultConclusion, equipmentTitle, itemLabel } from "@/lib/protocol/summary";
 import { validateProtocol, type Problem } from "@/lib/protocol/validate";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ export function ProtocolWizard(props: WizardProps) {
   const tpl = getTemplate(props.protocol.template) as TemplateConfig;
   const router = useRouter();
   const st = useProtocolState(props.protocol.id, props.fields, props.items, props.protocol.updated_at);
+  const prevDate = useRef(props.fields.inspection_date);
   const [step, setStep] = useState(1);
   const [photos, setPhotos] = useState<PhotoView[]>(props.photos);
   const [openItem, setOpenItem] = useState<string | null>(null);
@@ -85,23 +87,37 @@ export function ProtocolWizard(props: WizardProps) {
   }
 
   async function uploadPhotos(files: File[], kind: string, itemId: string | null): Promise<PhotoView[]> {
-    await st.flush(); // položka musí existovat na serveru
+    // Položka musí nejdřív existovat na serveru
+    if (!(await st.flush())) throw new Error("Bez připojení nejde fotku nahrát. Zkuste to prosím, až bude signál.");
     const out: PhotoView[] = [];
-    for (const file of files.slice(0, 6)) {
+    for (const file of files) {
       const { blob, width, height } = await compressImage(file);
       const path = `${props.orgId}/photos/${props.protocol.id}/${randomId()}.jpg`;
       await uploadFile(path, blob, "image/jpeg");
       const res = await addPhotoAction({ protocol_id: props.protocol.id, item_id: itemId, path, kind, width, height });
       if (!res.ok) throw new Error(res.error);
-      out.push({ id: res.id, item_id: itemId, path, url: URL.createObjectURL(blob), kind, caption: null });
+      const photo: PhotoView = { id: res.id, item_id: itemId, path, url: URL.createObjectURL(blob), kind, caption: null };
+      out.push(photo);
+      setPhotos((p) => [...p, photo]);
     }
-    setPhotos((p) => [...p, ...out]);
     return out;
   }
 
   async function deletePhoto(id: string) {
-    setPhotos((p) => p.filter((x) => x.id !== id));
-    await deletePhotoAction(id);
+    const res = await deletePhotoAction(id).catch(() => ({ ok: false }));
+    if (res.ok) setPhotos((p) => p.filter((x) => x.id !== id));
+    else window.alert("Fotku se nepodařilo smazat. Zkuste to prosím znovu.");
+  }
+
+  /** Změna data kontroly posune i termín příští, pokud ho technik nezměnil ručně. */
+  function setInspectionDate(date: string) {
+    st.updateFields((f) => {
+      const m = tpl.nextDue.months;
+      const untouched = !!m && !!f.inspection_date && f.next_due_date === addMonths(f.inspection_date, m);
+      const auto = !!m && !!date && (untouched || (!f.inspection_date && f.next_due_date === addMonths(prevDate.current, m)));
+      if (f.inspection_date) prevDate.current = f.inspection_date;
+      return { inspection_date: date, ...(auto ? { next_due_date: addMonths(date, m!) } : {}) };
+    });
   }
 
   const current = st.items.find((i) => i.id === openItem);
@@ -168,7 +184,7 @@ export function ProtocolWizard(props: WizardProps) {
             </div>
             <div className="rounded-2xl border bg-white p-4">
               <Label htmlFor="inspection_date">{tpl.dateLabel}</Label>
-              <Input id="inspection_date" type="date" value={st.fields.inspection_date} onChange={(e) => st.updateFields({ inspection_date: e.target.value })} />
+              <Input id="inspection_date" type="date" value={st.fields.inspection_date} onChange={(e) => setInspectionDate(e.target.value)} />
             </div>
           </section>
         )}
@@ -233,7 +249,7 @@ export function ProtocolWizard(props: WizardProps) {
         )}
 
         {step === 2 && (
-          <ReviewStep tpl={tpl} st={st} canUseAi={props.canUseAi} protocolId={props.protocol.id} />
+          <ReviewStep tpl={tpl} st={st} canUseAi={props.canUseAi} protocolId={props.protocol.id} setInspectionDate={setInspectionDate} />
         )}
 
         {step === 3 && (
@@ -328,11 +344,13 @@ function ReviewStep({
   st,
   canUseAi,
   protocolId,
+  setInspectionDate,
 }: {
   tpl: TemplateConfig;
   st: ReturnType<typeof useProtocolState>;
   canUseAi: boolean;
   protocolId: string;
+  setInspectionDate: (date: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "ok" | "warn" | "danger"; text: string } | null>(null);
@@ -343,7 +361,7 @@ function ReviewStep({
     setBusy(true);
     setMsg(null);
     try {
-      await st.flush();
+      if (!(await st.flush())) throw new Error("Změny se ještě neuložily. Zkuste to prosím, až bude signál.");
       const res = await fetch("/api/ai/fill", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -366,6 +384,19 @@ function ReviewStep({
       setMsg({ tone: "danger", text: e instanceof Error && e.message ? e.message : "Návrh se nepovedl. Vyplňte prosím ručně." });
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Náhled ukazuje údaje ze serveru → nejdřív uložit. Okno otevřít hned, jinak ho telefon zablokuje. */
+  async function openPreview() {
+    const win = window.open("about:blank", "_blank");
+    const url = `/api/protokoly/${protocolId}/pdf`;
+    if (await st.flush()) {
+      if (win) win.location.href = url;
+      else window.location.href = url;
+    } else {
+      win?.close();
+      setMsg({ tone: "warn", text: "Změny se ještě neuložily. Náhled otevřete, až bude signál." });
     }
   }
 
@@ -447,12 +478,12 @@ function ReviewStep({
         )}
         <div>
           <Label htmlFor="inspection_date2">{tpl.dateLabel}</Label>
-          <Input id="inspection_date2" type="date" value={st.fields.inspection_date} onChange={(e) => st.updateFields({ inspection_date: e.target.value })} />
+          <Input id="inspection_date2" type="date" value={st.fields.inspection_date} onChange={(e) => setInspectionDate(e.target.value)} />
         </div>
       </div>
-      <a href={`/api/protokoly/${protocolId}/pdf`} target="_blank" rel="noreferrer" className="inline-block font-semibold text-primary-600 underline" onClick={() => void st.flush()}>
+      <button type="button" className="inline-flex min-h-12 items-center font-semibold text-primary-600 underline" onClick={openPreview}>
         Náhled PDF
-      </a>
+      </button>
     </section>
   );
 }
