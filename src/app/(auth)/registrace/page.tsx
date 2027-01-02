@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignUpForm } from "@/components/auth/forms";
-import { GoogleButton, OrDivider } from "@/components/auth/google-button";
+import { GoogleSignIn } from "@/components/auth/google-button";
 import { loadInvitation } from "@/lib/invitations";
 
 export const metadata: Metadata = { title: "Registrace" };
@@ -15,8 +15,7 @@ export default async function RegistracePage({ searchParams }: PageProps<"/regis
   const firma = invite?.orgName;
   return (
     <AuthShell title={firma ? "Pozvánka do týmu" : "Vyzkoušejte 14 dní zdarma"} subtitle={firma ? "Založte si účet a můžete začít." : "Až 10 protokolů, všechny funkce. Bez karty."}>
-      <GoogleButton label="Registrovat přes Google" />
-      <OrDivider />
+      <GoogleSignIn label="Registrovat přes Google" />
       <SignUpForm email={email} invited={firma} />
       <p className="mt-6 text-center text-sm">
         Už máte účet?{" "}

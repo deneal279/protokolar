@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignInForm } from "@/components/auth/forms";
-import { GoogleButton, OrDivider } from "@/components/auth/google-button";
+import { GoogleSignIn } from "@/components/auth/google-button";
 import { Alert } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Přihlášení" };
@@ -20,8 +20,7 @@ export default async function PrihlaseniPage({ searchParams }: PageProps<"/prihl
     <AuthShell title="Přihlášení">
       {chyba && <Alert tone="danger" className="mb-4">{chyba}</Alert>}
       {sp.ucet === "smazan" && <Alert tone="ok" className="mb-4">Účet je smazaný. Děkujeme, že jste aplikaci vyzkoušeli.</Alert>}
-      <GoogleButton next={next} />
-      <OrDivider />
+      <GoogleSignIn next={next} />
       <SignInForm next={next} />
       <p className="mt-6 text-center text-sm">
         Ještě nemáte účet?{" "}

@@ -1,7 +1,21 @@
 import { signInWithGoogle } from "@/lib/auth/actions";
 import { SubmitButton } from "./submit-button";
 
-export function GoogleButton({ next, label = "Pokračovat přes Google" }: { next?: string; label?: string }) {
+/**
+ * Google přihlášení se ukáže, až když je nastavené v Supabase (Authentication → Providers → Google)
+ * a proměnná NEXT_PUBLIC_GOOGLE_LOGIN=1. Jinak by tlačítko vedlo na chybu.
+ */
+export function GoogleSignIn(props: { next?: string; label?: string }) {
+  if (process.env.NEXT_PUBLIC_GOOGLE_LOGIN !== "1") return null;
+  return (
+    <>
+      <GoogleButton {...props} />
+      <OrDivider />
+    </>
+  );
+}
+
+function GoogleButton({ next, label = "Pokračovat přes Google" }: { next?: string; label?: string }) {
   return (
     <form action={signInWithGoogle}>
       <input type="hidden" name="next" value={next ?? "/app"} />
@@ -15,7 +29,7 @@ export function GoogleButton({ next, label = "Pokračovat přes Google" }: { nex
   );
 }
 
-export function OrDivider() {
+function OrDivider() {
   return (
     <div className="my-5 flex items-center gap-3 text-sm text-muted-foreground">
       <span className="h-px flex-1 bg-border" />
